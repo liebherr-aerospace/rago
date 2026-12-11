@@ -19,6 +19,7 @@ class BertMetricName(StrEnum):
     RECALL = "recall"
     F1 = "f1"
 
+
 @dataclass
 class BertScoreMetric(Metric):
     """Contains the main evaluation score and additional scores computed from BertScore."""
@@ -26,11 +27,12 @@ class BertScoreMetric(Metric):
     score: float
     additional_scores: dict[BertMetricName, float]
 
+
 @register_evaluator("bert_score")
 class BertScore(BaseIndependentEvaluator[GenerationOutput]):
     """Define the Bert score that uses variants of the bert model to compute correctness by cosine similarity."""
 
-    def __init__(self, metric: str | BertScoreMetric) -> None:
+    def __init__(self, metric: str | BertMetricName) -> None:
         """Instantiate a BertScore by loading it from evaluate."""
         self.bert_metrics = evaluate.load("bertscore")
         if metric not in BertMetricName:
@@ -57,7 +59,6 @@ class BertScore(BaseIndependentEvaluator[GenerationOutput]):
         results = cast("dict[str, list[float]]", results)
         return self.get_evaluations(results)
 
-
     def get_targets(self, eval_samples: EvalSample) -> str:
         """Extract the reference answer from the eval sample.
 
@@ -72,7 +73,7 @@ class BertScore(BaseIndependentEvaluator[GenerationOutput]):
         return eval_samples.reference_answer
 
     def _get_mean_scores(self, scores: list[float]) -> float:
-        return sum(scores)/max(len(scores), 1)
+        return sum(scores) / max(len(scores), 1)
 
     def get_evaluations(self, results: dict[str, Any]) -> BertScoreMetric:
         """Convert the dictionary to a dictionary of Metrics.
@@ -88,5 +89,5 @@ class BertScore(BaseIndependentEvaluator[GenerationOutput]):
             raise ValueError(msg)
 
         score = self._get_mean_scores(scores.pop(self.metric))
-        additional_scores ={metric_name: self._get_mean_scores(metrics) for metric_name, metrics in scores.items()}
+        additional_scores = {metric_name: self._get_mean_scores(metrics) for metric_name, metrics in scores.items()}
         return BertScoreMetric(score, additional_scores)

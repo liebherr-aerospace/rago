@@ -13,7 +13,7 @@ from __future__ import annotations
 import logging
 from abc import ABC, abstractmethod
 from collections import defaultdict
-from typing import TYPE_CHECKING, Optional, Self
+from typing import TYPE_CHECKING, Any, Optional, Self
 
 import numpy as np
 import optuna
@@ -28,7 +28,6 @@ from rago.model.configs.tunable_model_config import (
 from rago.prompts import PromptConfig
 
 if TYPE_CHECKING:
-
     from rago.data_objects import EvalSample, ModelInput, ModelOutput
     from rago.dataset import RAGDataset
     from rago.dataset.generator import DatasetGeneratorConfig
@@ -44,6 +43,7 @@ from rago.model.wrapper.tunable_model import BuildContext
 from rago.optimization.repository.optuna_experiments_repository import OptunaExperimentRepository
 
 MAX_DIRECTION = "maximize"
+
 
 class EvalMode(StrEnum):
     """Eval mode of the current evaluation."""
@@ -65,13 +65,13 @@ class ModelCandidateEval(DataObject):
 class OptimParams:
     """Parameters of the optimization."""
 
-    path_experiments: str = Field(default = "experiments")
-    experiment_name: str =  Field(default ="experiment_001")
-    log_to_file: bool =  Field(default =True)
-    n_startup_trials: int =  Field(default =50)
-    n_iter: Optional[int] =  Field(default =None)
-    seed: Optional[int] =  Field(default =None)
-    show_progress_bar: bool =  Field(default =True)
+    path_experiments: str = Field(default="experiments")
+    experiment_name: str = Field(default="experiment_001")
+    log_to_file: bool = Field(default=True)
+    n_startup_trials: int = Field(default=50)
+    n_iter: Optional[int] = Field(default=None)
+    seed: Optional[int] = Field(default=None)
+    show_progress_bar: bool = Field(default=True)
 
 
 class BaseOptunaManager[
@@ -79,7 +79,7 @@ class BaseOptunaManager[
     ModelOutputT: ModelOutput,
     EvaluatorReferenceT: EvaluatorReference,
     ConfigT: TunableModelConfig,
-    ](ABC):
+](ABC):
     """An Abstract Class that defines the optimization manager."""
 
     manager: optuna.Study
@@ -91,7 +91,7 @@ class BaseOptunaManager[
         params: Optional[OptimParams] = None,
         datasets: dict[str, RAGDataset],
         optim_evaluator: BaseEvaluator[ModelOutputT, EvaluatorReferenceT],
-        test_evaluators: list[BaseEvaluator[ModelOutputT, EvaluatorReferenceT]],
+        test_evaluators: list[BaseEvaluator[ModelOutputT, Any]],
         model_cls: type[TunableModel[ModelInputT, ModelOutputT, ConfigT]],
         config_space: TunableModelConfigSpace[ConfigT],
         prompt_config: Optional[PromptConfig] = None,
@@ -152,7 +152,7 @@ class BaseOptunaManager[
         dataset_generator_config: Optional[DatasetGeneratorConfig] = None,
         splits: tuple[float, float],
         optim_evaluator: BaseEvaluator[ModelOutputT, EvaluatorReferenceT],
-        test_evaluators: list[BaseEvaluator[ModelOutputT, EvaluatorReferenceT]],
+        test_evaluators: list[BaseEvaluator[ModelOutputT, Any]],
         model_cls: type[TunableModel[ModelInputT, ModelOutputT, ConfigT]],
         config_space: TunableModelConfigSpace[ConfigT],
         prompt_config: Optional[PromptConfig] = None,
@@ -310,7 +310,7 @@ class BaseOptunaManager[
                 if isinstance(value, float):
                     values_by_key[name].append(value)
         for name, values in values_by_key.items():
-            trial.set_user_attr(name, sum(values)/len(values))
+            trial.set_user_attr(name, sum(values) / len(values))
 
     def make_model(self, config: ConfigT, dataset: RAGDataset) -> TunableModel[ModelInputT, ModelOutputT, ConfigT]:
         """Build a model from a config, using the dataset corpus as input chunks.
@@ -329,10 +329,10 @@ class BaseOptunaManager[
         )
 
     def sample_model(
-            self,
-            trial: optuna.trial.BaseTrial,
-            dataset: RAGDataset,
-            ) -> TunableModel[ModelInputT, ModelOutputT, ConfigT]:
+        self,
+        trial: optuna.trial.BaseTrial,
+        dataset: RAGDataset,
+    ) -> TunableModel[ModelInputT, ModelOutputT, ConfigT]:
         """Sample a model from trial.
 
         :param trial: Trial to use to sample the model.
@@ -386,7 +386,10 @@ class BaseOptunaManager[
         return self.manager, best_candidate_result
 
     def get_samples_and_ids(
-            self, trial: optuna.trial.BaseTrial, samples: list[EvalSample]) ->list[tuple[int, EvalSample]]:
+        self,
+        trial: optuna.trial.BaseTrial,
+        samples: list[EvalSample],
+    ) -> list[tuple[int, EvalSample]]:
         """Return the trials along with there ids (shuffled if Wilcoxon pruner is used).
 
         :param trial: The current trial.
@@ -404,12 +407,12 @@ class BaseOptunaManager[
         return list(zip(samples_ids, samples, strict=False))
 
     def report(
-            self,
-            trial: optuna.trial.BaseTrial,
-            sample_score: float,
-            idx_sample: int,
-            mean_score: float,
-            )-> None:
+        self,
+        trial: optuna.trial.BaseTrial,
+        sample_score: float,
+        idx_sample: int,
+        mean_score: float,
+    ) -> None:
         """Report the trial current performance.
 
         :param trial: The current trial.
@@ -428,7 +431,10 @@ class BaseOptunaManager[
 
     @abstractmethod
     def get_evaluator_reference[ReferenceT: EvaluatorReference](
-        self, evaluator: BaseEvaluator[ModelOutputT, ReferenceT], eval_sample: EvalSample) -> ReferenceT:
+        self,
+        evaluator: BaseEvaluator[ModelOutputT, ReferenceT],
+        eval_sample: EvalSample,
+    ) -> ReferenceT:
         """Get the evaluator reference from eval sample and manager internal state.
 
         :param eval_sample: The eval_sample to use as reference.
@@ -509,5 +515,5 @@ class BaseOptunaManager[
         return ModelCandidateEval(
             config=config,
             train_score=trial.value,
-            evals= test_results,
+            evals=test_results,
         )
