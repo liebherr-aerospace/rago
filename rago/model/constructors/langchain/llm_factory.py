@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Optional
 
+from langchain_core.output_parsers import StrOutputParser
 from langchain_huggingface import HuggingFaceEndpoint
+from langchain_litellm import ChatLiteLLM
 from langchain_ollama import OllamaLLM
 
 from rago.model.configs.llm_config.langchain import (
@@ -12,9 +14,17 @@ from rago.model.configs.llm_config.langchain import (
     LangchainLLMConfig,
     LangchainOllamaConfig,
 )
+from rago.model.configs.llm_config.litellm_proxy import (
+    get_proxy_api_key,
+    get_proxy_url,
+    to_proxy_model,
+    to_proxy_ollama_kwargs,
+    use_litellm_proxy,
+)
 
 if TYPE_CHECKING:
     from langchain_core.language_models import BaseLLM
+    from langchain_core.runnables import Runnable
 
 
 class LangchainLLMFactory:
@@ -42,14 +52,18 @@ class LangchainLLMFactory:
     @staticmethod
     def make_ollama_llm(
         config: LangchainOllamaConfig,
-    ) -> OllamaLLM:
+    ) -> BaseLLM:
         """Make a langchain llm with a Ollama backend.
+
+        Goes through the LiteLLM proxy instead of Ollama directly when ``LLM_BACKEND=litellm``.
 
         :param config: Configuration parameters of the langchain ollama llm to build .
         :type config: LangchainOllamaConfig
         :return: The built ollama model.
-        :rtype: OllamaLLM
+        :rtype: BaseLLM
         """
+        if use_litellm_proxy():
+            return LangchainLLMFactory.make_litellm_proxy_llm(config)  # type: ignore[return-value]
         return OllamaLLM(
             model=config.model_name,
             temperature=config.temperature,
@@ -65,6 +79,29 @@ class LangchainLLMFactory:
             client_kwargs=config.client_kwargs,
             reasoning=config.reasoning,
         )
+
+    @staticmethod
+    def make_litellm_proxy_llm(config: LangchainOllamaConfig) -> Runnable:
+        """Make a langchain chat model calling an Ollama model through the LiteLLM proxy.
+
+        Ollama options (num_ctx, mirostat, repeat_last_n, top_k, reasoning) are forwarded to Ollama by the proxy.
+        The output is parsed to ``str`` to match the ``BaseLLM`` interface used by readers and agents.
+
+        :param config: Configuration parameters of the langchain ollama llm to build.
+        :type config: LangchainOllamaConfig
+        :return: The chat model piped into a string output parser.
+        :rtype: Runnable
+        """
+        chat_model = ChatLiteLLM(
+            model=to_proxy_model(config.model_name),
+            api_base=get_proxy_url(),
+            api_key=get_proxy_api_key(),
+            temperature=config.temperature,
+            top_p=config.top_p,
+            max_tokens=config.max_new_tokens,
+            model_kwargs=to_proxy_ollama_kwargs(config),
+        )
+        return chat_model | StrOutputParser()
 
     @staticmethod
     def make_huggingface_llm(
