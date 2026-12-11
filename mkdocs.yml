@@ -88,6 +88,7 @@ nav:
   - Installation:
       - Elasticsearch: installation/elasticsearch.md
       - Ollama: installation/ollama.md
+      - LiteLLM proxy: installation/litellm.md
   - Usage Guide:
       - Dataset:
           - Data Loader: usage_guide/dataset/data_loader.md

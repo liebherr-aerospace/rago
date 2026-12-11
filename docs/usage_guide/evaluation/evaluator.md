@@ -5,7 +5,15 @@
 
 ## Base Evaluators
 
-Evaluators are used to evaluate any `DataObject`. For evaluation they take as input one RAG output `evaluation` or two `pairwise_evaluation` and output a result as a either a single `Metric` or  a `dict[str, Metric]` object. A single Evaluator might return one or many metric.
+Evaluators are used to evaluate model outputs (`RAGOutput`, `RetrievalOutput`, `GenerationOutput`). Each evaluator returns **a single `Metric`** whose `score` is the value optimized by the optimization managers (some metrics carry extra fields, e.g. `precision` / `recall` for `RetrievalF1Metric`).
+
+Evaluation takes two steps: build the evaluator reference from an `EvalSample`, then evaluate one output (`evaluate`) or several outputs at once (`evaluate_n_wise`):
+
+```python
+reference = evaluator.get_evaluator_reference(eval_sample)
+metric = evaluator.evaluate(output, reference)                      # Metric
+metrics = evaluator.evaluate_n_wise([output_1, output_2], reference)  # list[Metric]
+```
 
 To get all the available evaluators simply run:
 
@@ -13,38 +21,37 @@ To get all the available evaluators simply run:
 from rago.eval.base import BaseEvaluator
 
 BaseEvaluator.list_available_evaluators()
-# Returns: ['bert_score', 'similarity']
+# Returns: ['precision', 'relevancy', 'f1', 'bert_score', 'similarity', 'simple_judge', 'cot_evaluator']
 ```
 
 To load a specific evaluator simply call `load` from the BaseEvaluator with the evaluator name:
 ```python
 from rago.eval.base import BaseEvaluator
 
-evaluator = BaseEvaluator.load('bert_score')
+evaluator = BaseEvaluator.load("bert_score", metric="f1")  # kwargs are passed to the constructor
 ```
 
 ## Available Evaluators
 
 ### BERTScore
 
-The **BERTScore** evaluator uses BERT-based embeddings to compute the similarity between generated and reference answers. It returns three metrics: precision, recall, and F1 score.
+The **BERTScore** evaluator uses BERT-based embeddings to compute the similarity between generated and reference answers. The metric to optimize (`"precision"`, `"recall"` or `"f1"`) is chosen at instantiation; the two others are returned in `additional_scores`.
 
 ```python
 from rago.eval import BertScore
 from rago.data_objects import EvalSample, RAGOutput
 
-evaluator = BertScore()
+evaluator = BertScore("f1")
 eval_sample = EvalSample(query="How old is thomas?", reference_answer="Thomas is 12 years old.")
-output = RAGOutput(answer="Thomas is 12.")
+output = RAGOutput(retrieved_context=[], answer="Thomas is 12.")
 
-eval_result = evaluator.evaluate(output, eval_sample)
-print(eval_result["precision"].score)  # BERTScore precision
-print(eval_result["recall"].score)     # BERTScore recall
-print(eval_result["f1"].score)          # BERTScore F1
+metric = evaluator.evaluate(output, evaluator.get_evaluator_reference(eval_sample))
+print(metric.score)              # BERTScore F1
+print(metric.additional_scores)  # {"precision": ..., "recall": ...}
 ```
 
 **Key features:**
-- Returns 3 metrics: `precision`, `recall`, `f1`
+- Returns a `BertScoreMetric`: `score` (chosen metric) + `additional_scores`
 - Based on BERT embeddings and cosine similarity
 - Independent evaluator (pairwise evaluation = 2 sequential evaluations)
 - Requires reference answer in the `EvalSample`
@@ -64,84 +71,83 @@ evaluator = SimilarityScore()
 evaluator = SimilarityScore(model_name="BAAI/bge-large-en-v1.5")
 
 eval_sample = EvalSample(query="How old is thomas?", reference_answer="Thomas is 12 years old.")
-output = RAGOutput(answer="Thomas is 12.")
+output = RAGOutput(retrieved_context=[], answer="Thomas is 12.")
 
-eval_result = evaluator.evaluate(output, eval_sample)
-print(eval_result["similarity"].score)  # Cosine similarity score
+metric = evaluator.evaluate(output, evaluator.get_evaluator_reference(eval_sample))
+print(metric.score)  # Cosine similarity score
 ```
 
 **Key features:**
-- Returns 1 metric: `similarity` (cosine similarity between embeddings)
+- Returns a `Metric` whose `score` is the cosine similarity between embeddings
 - Configurable sentence transformer model
 - Fast evaluation with normalized embeddings
 - Independent evaluator
 - Requires reference answer in the `EvalSample`
 
-### ContextRetrievalEvaluator
+### Retrieval evaluators
 
-The context retrieval evaluator evaluates only the retrieved context (obtained by the RAG based on the query) compared to the source context (used by the generator to generate query).
-It returns three metrics:
+The retrieval evaluators evaluate only the retrieved context (obtained by the RAG based on the query) compared to the source context (used by the generator to generate the query). There is one evaluator per metric:
 
-- `relevancy` (recall): proportion of the source context that is in the retrieved context.
-- `precision`: proportion of the retrieved chunks that match a source chunk (a chunk matches if it contains, or is contained in, a source chunk).
-- `context_f1`: harmonic mean of `relevancy` and `precision`.
+| Evaluator | Registry name | `score` |
+|-----------|---------------|---------|
+| `RetrievalRecallEvaluator` | `relevancy` | proportion of the source context that is in the retrieved context |
+| `RetrievalPrecisionEvaluator` | `precision` | proportion of the retrieved chunks that match a source chunk |
+| `RetrievalF1Evaluator` | `f1` | harmonic mean of recall and precision (`RetrievalF1Metric` also exposes `recall` and `precision`) |
 
-Therefore using it requires an `EvalSample` with `context`.
-
-The evaluator does not require any argument to be instantiated:
+A retrieved chunk matches a source chunk if it contains it and `len(retrieved) / len(source) <= max_ratio` (constructor argument, default `1.0`, i.e. exact match).
+Using these evaluators requires an `EvalSample` with `context`:
 ```python
 from rago.data_objects import Document, EvalSample
-from rago.eval import ContextRetrievalEvaluator
+from rago.eval import RetrievalF1Evaluator
 
 eval_sample = EvalSample("How old is thomas", context=[Document("Thomas is 12."), Document("Thomas was born 12 years ago.")])
 
-evaluator = ContextRetrievalEvaluator()
+evaluator = RetrievalF1Evaluator()
 ```
 Below is an example of its usage:
 ```python
 from rago.data_objects import RAGOutput, RetrievedContext
 
-eval_result = evaluator.evaluate(
-    RAGOutput(retrieved_context=[RetrievedContext("Thomas is 12."), RetrievedContext("Paris is in France.")]),
-    eval_sample,
-)
-eval_result["relevancy"].score   # Output: 0.5
-eval_result["precision"].score   # Output: 0.5
-eval_result["context_f1"].score  # Output: 0.5
+output = RAGOutput(retrieved_context=[RetrievedContext("Thomas is 12."), RetrievedContext("Paris is in France.")], answer="")
+metric = evaluator.evaluate(output, evaluator.get_evaluator_reference(eval_sample))
+metric.score      # Output: 0.5 (F1)
+metric.recall     # Output: 0.5
+metric.precision  # Output: 0.5
 ```
-The output has retrieved 1 out of the 2 source contexts (relevancy = 0.5), and 1 out of its 2 retrieved chunks is relevant (precision = 0.5).
+The output has retrieved 1 out of the 2 source contexts (recall = 0.5), and 1 out of its 2 retrieved chunks is relevant (precision = 0.5).
 
 If the `EvalSample` has no context, all metrics are 1. If it has context but nothing was retrieved, all metrics are 0.
 
-> [!NOTE]
-> `RelevancyEvaluator` and `PrecisionEvaluator` are deprecated. They still work and return only the `relevancy` or `precision` key, respectively.
+> [!TIP]
+> When optimizing a retriever, prefer `RetrievalF1Evaluator`: optimizing the recall alone pushes towards a large `top_k`.
 
 **Key features:**
-- Returns 3 metrics: `relevancy`, `precision`, `context_f1`
 - Evaluates retrieval quality, not answer quality
-- Independent evaluator
-- Requires `context` in the `EvalSample`
+- Independent evaluators
+- Require `context` in the `EvalSample`
 
 ## Independent vs Dependent Evaluators
 
-The context retrieval evaluator is an `IndependentEvaluator`.
-This means evaluating two outputs with `pairwise_evaluation` is the same as evaluating both outputs independently:
+The retrieval evaluators are independent evaluators.
+This means evaluating two outputs with `evaluate_n_wise` is the same as evaluating both outputs independently:
 ```python
 from rago.data_objects import Document, EvalSample, RAGOutput, RetrievedContext
+from rago.eval import RetrievalF1Evaluator
 
 eval_sample = EvalSample("How old is thomas", context=[Document("Thomas is 12."), Document("Thomas was born 12 years ago.")])
-evaluator = ContextRetrievalEvaluator()
+evaluator = RetrievalF1Evaluator()
+reference = evaluator.get_evaluator_reference(eval_sample)
 
-output_1 = RAGOutput(retrieved_context=[RetrievedContext("Thomas is 12.")])
-output_2 = RAGOutput(retrieved_context=[RetrievedContext("Thomas is 13.")])
+output_1 = RAGOutput(retrieved_context=[RetrievedContext("Thomas is 12.")], answer="")
+output_2 = RAGOutput(retrieved_context=[RetrievedContext("Thomas is 13.")], answer="")
 
-eval_result_1 = evaluator.evaluate(output_1, eval_sample)
-eval_result_2 = evaluator.evaluate(output_2, eval_sample)
+eval_result_1 = evaluator.evaluate(output_1, reference)
+eval_result_2 = evaluator.evaluate(output_2, reference)
 
-pairwise_eval_result_1, pairwise_eval_result_2 = evaluator.evaluate_n_wise([output_1, output_2], eval_sample)
+pairwise_eval_result_1, pairwise_eval_result_2 = evaluator.evaluate_n_wise([output_1, output_2], reference)
 
-assert eval_result_1["relevancy"].score == pairwise_eval_result_1["relevancy"].score
-assert eval_result_2["relevancy"].score == pairwise_eval_result_2["relevancy"].score
+assert eval_result_1.score == pairwise_eval_result_1.score
+assert eval_result_2.score == pairwise_eval_result_2.score
 ```
 
 More generally, any Evaluator in RAGO is either an independent evaluator or a dependent evaluator:
@@ -158,7 +164,7 @@ More generally, any Evaluator in RAGO is either an independent evaluator or a de
 
   where $e_{\text{individual}}$ is the individual evaluation function applied to each output separately.
 
-  - Examples: `BertScore`, `SimilarityScore`, `ContextRetrievalEvaluator`
+  - Examples: `BertScore`, `SimilarityScore`, `RetrievalF1Evaluator`, `RetrievalPrecisionEvaluator`, `RetrievalRecallEvaluator`
 
 - **Dependent evaluators** inherit from `BaseDependentEvaluator`. This means that the example above would not hold (pairwise evaluation produces different results than individual evaluations).
 
@@ -193,13 +199,14 @@ The evaluators can be instantiated with the same logics as `DatasetGenerator`:
 ```python
 from rago.eval import SimpleLLMEvaluator
 
-evaluator = SimpleLLMEvaluator()
+evaluator = SimpleLLMEvaluator()  # or SimpleLLMEvaluator.make()
 ```
+The default judge follows the `LLM_BACKEND` environment variable (direct Ollama or LiteLLM proxy, see [LiteLLM proxy](../../installation/litellm.md)).
 
 **Instantiation with a LLMConfig:**
 ```python
 from rago.eval import SimpleLLMEvaluator
-from rago.eval.llm_evaluator.base import LLMEvaluatorConfig
+from rago.eval.generation_evaluator.llm_evaluator.base import LLMEvaluatorConfig
 from rago.model.configs.llm_config.langchain import LangchainOllamaConfig
 
 llm_config = LangchainOllamaConfig(model_name="smollm2:1.7b", temperature= 0.0)
@@ -227,8 +234,10 @@ evaluator = SimpleLLMEvaluator(llm_agent)
     from rago.data_objects import EvalSample, RAGOutput
 
     eval_sample = EvalSample(query="How old is thomas?")
-    eval_result = evaluator.evaluate(RAGOutput("Thomas is 12."), eval_sample)
-    eval_result["correctness"].score
+    reference = evaluator.get_evaluator_reference(eval_sample)
+    metric = evaluator.evaluate(RAGOutput(retrieved_context=[], answer="Thomas is 12."), reference)
+    metric.score      # LLM-judged score between min_score and max_score
+    metric.error_msg  # set if the judge answer could not be parsed
     ```
 
 2. **N-wise evaluation (pairwise or more):**
@@ -237,15 +246,15 @@ evaluator = SimpleLLMEvaluator(llm_agent)
     from rago.data_objects import EvalSample, RAGOutput
 
     eval_sample = EvalSample(query="How old is thomas")
-    rag_output_1 = RAGOutput("Thomas is 12.")
-    rag_output_2 = RAGOutput("Thomas is 13.")
+    rag_output_1 = RAGOutput(retrieved_context=[], answer="Thomas is 12.")
+    rag_output_2 = RAGOutput(retrieved_context=[], answer="Thomas is 13.")
 
-    eval_results = evaluator.evaluate_n_wise([rag_output_1, rag_output_2], eval_sample)
-    print(eval_results[0]["correctness"].score, eval_results[1]["correctness"].score)
+    eval_results = evaluator.evaluate_n_wise([rag_output_1, rag_output_2], evaluator.get_evaluator_reference(eval_sample))
+    print(eval_results[0].score, eval_results[1].score)
     ```
 
 **Key features:**
-- Returns 1 metric: `correctness` (LLM-judged score)
+- Returns an `LLMMetric`: `score` (LLM-judged) and `error_msg`
 - Dependent evaluator (pairwise evaluation can differ from individual)
 - Configurable LLM backend
 - Useful for nuanced quality assessment
@@ -253,12 +262,15 @@ evaluator = SimpleLLMEvaluator(llm_agent)
 
 ## Summary Table
 
-| Evaluator | Type | Metrics | Requires Reference | Requires Context | Requires Answer | Speed |
+| Evaluator | Type | `score` | Requires Reference | Requires Context | Requires Answer | Speed |
 |-----------|------|---------|-------------------|------------------|-----------------|-------|
-| `BertScore` | Independent | precision, recall, f1 | ✅ | ❌ | ✅ | Fast |
-| `SimilarityScore` | Independent | similarity | ✅ | ❌ | ✅ | Very Fast |
-| `ContextRetrievalEvaluator` | Independent | relevancy, precision, context_f1 | ❌ | ✅ | ❌ | Very Fast |
-| `SimpleLLMEvaluator` | Dependent | correctness | ❌ | ❌ | ✅ | Slow (LLM) |
+| `BertScore` | Independent | precision, recall or f1 (chosen) | ✅ | ❌ | ✅ | Fast |
+| `SimilarityScore` | Independent | cosine similarity | ✅ | ❌ | ✅ | Very Fast |
+| `RetrievalRecallEvaluator` | Independent | recall | ❌ | ✅ | ❌ | Very Fast |
+| `RetrievalPrecisionEvaluator` | Independent | precision | ❌ | ✅ | ❌ | Very Fast |
+| `RetrievalF1Evaluator` | Independent | f1 (+ recall, precision) | ❌ | ✅ | ❌ | Very Fast |
+| `SimpleLLMEvaluator` | Dependent | LLM-judged score | ❌ | ❌ | ✅ | Slow (LLM) |
+| `CoTLLMEvaluator` | Dependent | LLM-judged score with reasoning | ❌ | ❌ | ✅ | Slow (LLM) |
 
 
 ## 📚 Related Documentation

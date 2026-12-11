@@ -303,6 +303,8 @@ print(result.train_score, result.evals, result.config)
 
 👉 [Pimp your RAG configuration space (retriever and reader)](../rag/rag_configuration.md#pimp-your-rag-configuration-space)
 
+👉 [How it works under the hood: the complete optimization flow](../../code_architecture/overview.md#complete-optimization-flow) (sampling a config, building the model, evaluating it and updating Optuna, trial after trial)
+
 > When you run an experiment with an already existing experiment name and with the same configuration spaces, Optuna will keep computing the experiment by using the previous iterations and computes.
 
 ### 📄 Optimization Logs
@@ -324,5 +326,6 @@ uv run optuna-dashboard sqlite:///experiments/my_experiment/study.db
 - [Optuna Documentation](https://optuna.readthedocs.io/)
 - [TPE Algorithm](tpe.md)
 - [RAG Configurations](../rag/rag_configuration.md)
+- [Code architecture: complete optimization flow](../../code_architecture/overview.md#complete-optimization-flow)
 
 ---
