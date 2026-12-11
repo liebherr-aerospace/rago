@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.1">
     
     
       
@@ -33,10 +33,10 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.484c7ddc.min.css">
       
         
-        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
       
       
 
@@ -82,6 +82,11 @@
     <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
     <label class="md-overlay" for="__drawer"></label>
     <div data-md-component="skip">
+      
+        
+        <a href="#elasticsearch-opensearch-bm25-retriever" class="md-skip">
+          Skip to content
+        </a>
       
     </div>
     <div data-md-component="announce">
@@ -305,6 +310,8 @@
       
         
       
+        
+      
     
     
     
@@ -363,6 +370,26 @@
       <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
       
       
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Elasticsearch
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
       
       <a href="./" class="md-nav__link md-nav__link--active">
         
@@ -380,6 +407,47 @@
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-run-a-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Run a server
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-configure-rago" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Configure RAGO
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -401,6 +469,34 @@
     
   
     Ollama
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../litellm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LiteLLM proxy
   
 
     
@@ -1149,11 +1245,50 @@
   
 
 
-  <h1>Elasticsearch</h1>
-
+<h1 id="elasticsearch-opensearch-bm25-retriever">Elasticsearch / OpenSearch (BM25 retriever)<a class="headerlink" href="#elasticsearch-opensearch-bm25-retriever" title="Permanent link">&para;</a></h1>
+<p>The <strong>BM25 retriever</strong> (<code>BM25Retriever</code> and the hybrid retrievers using it) indexes the documents in an
+<a href="https://opensearch.org">OpenSearch</a> or <a href="https://www.elastic.co/elasticsearch">Elasticsearch</a> server through the
+<a href="https://docs.opensearch.org/latest/clients/python-low-level/"><code>opensearch-py</code></a> client (installed with <code>uv sync</code>).</p>
 <blockquote>
-<p>Coming soon...</p>
+<p>Note: The server is <strong>only</strong> needed for BM25. Vector retrievers (e.g. <code>VectorIndexRetriever</code>, used by <code>examples/run_quick_exp.py</code>) work without it.</p>
 </blockquote>
+<h2 id="1-run-a-server">1. Run a server<a class="headerlink" href="#1-run-a-server" title="Permanent link">&para;</a></h2>
+<p>Use an existing server of your team, or start a local single-node one with Docker
+(<a href="https://docs.docker.com/get-docker/">Docker installation</a>).</p>
+<p><strong>OpenSearch</strong> (recommended, native client)</p>
+<div class="language-text highlight"><pre><span></span><code>Official guides: [OpenSearch quickstart](https://docs.opensearch.org/latest/getting-started/quickstart/) and
+[Docker installation](https://docs.opensearch.org/latest/install-and-configure/install-opensearch/docker/).
+
+```bash
+docker run -d --name opensearch -p 9200:9200 \
+  -e &quot;discovery.type=single-node&quot; \
+  -e &quot;DISABLE_SECURITY_PLUGIN=true&quot; -e &quot;DISABLE_INSTALL_DEMO_CONFIG=true&quot; \
+  opensearchproject/opensearch:latest
+```
+</code></pre></div>
+<p><strong>Elasticsearch</strong></p>
+<div class="language-text highlight"><pre><span></span><code>Official guides: [local development quickstart](https://www.elastic.co/docs/deploy-manage/deploy/self-managed/local-development-installation-quickstart)
+and [Docker installation](https://www.elastic.co/docs/deploy-manage/deploy/self-managed/install-elasticsearch-docker-basic).
+
+```bash
+docker run -d --name elasticsearch -p 9200:9200 \
+  -e &quot;discovery.type=single-node&quot; -e &quot;xpack.security.enabled=false&quot; \
+  docker.elastic.co/elasticsearch/elasticsearch:&lt;version&gt;
+```
+</code></pre></div>
+<p>Check that the server answers:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>curl<span class="w"> </span>http://localhost:9200
+</span></code></pre></div>
+<blockquote>
+<p>Warning: Disabling security is for local development only. For a shared server, follow the security sections of the  official guides above.</p>
+</blockquote>
+<h2 id="2-configure-rago">2. Configure RAGO<a class="headerlink" href="#2-configure-rago" title="Permanent link">&para;</a></h2>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OPENSEARCH_URL</span><span class="o">=</span><span class="s2">&quot;http://localhost:9200&quot;</span><span class="w">      </span><span class="c1"># or your server URL</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OPENSEARCH_INDEX_NAME</span><span class="o">=</span><span class="s2">&quot;rago_xp&quot;</span><span class="w">             </span><span class="c1"># index created by RAGO if it does not exist</span>
+</span></code></pre></div>
+<p>The index is created with a custom BM25 similarity whose <code>k1</code> and <code>b</code> parameters come from the retriever config
+(see <a href="../../usage_guide/rag/retriever/">Retriever Methods</a> and the official
+<a href="https://www.elastic.co/docs/reference/elasticsearch/index-settings/similarity">similarity settings</a>).</p>
 
 
 
@@ -1271,10 +1406,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "toc.follow", "toc.integrate", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.code.annotate", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "toc.follow", "toc.integrate", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.code.annotate", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
       
         <script src="../../javascripts/katex.js"></script>
       

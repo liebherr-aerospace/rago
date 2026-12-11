@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.1">
     
     
       
@@ -33,10 +33,10 @@
       
     
     
-      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.484c7ddc.min.css">
       
         
-        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.ab4e12ef.min.css">
       
       
 
@@ -308,6 +308,8 @@
       
         
       
+        
+      
     
     
     
@@ -398,6 +400,34 @@
     
   
     Ollama
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../installation/litellm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LiteLLM proxy
   
 
     
@@ -846,6 +876,17 @@
       Table of contents
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#quick-test" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ⚡ Quick Test
+      
+    </span>
+  </a>
+  
+</li>
       
         <li class="md-nav__item">
   <a href="#configure-your-optimization" class="md-nav__link">
@@ -1355,25 +1396,89 @@
 
 
 <h1 id="run-optimization-with-optuna">Run Optimization with Optuna<a class="headerlink" href="#run-optimization-with-optuna" title="Permanent link">&para;</a></h1>
+<h2 id="quick-test">⚡ Quick Test<a class="headerlink" href="#quick-test" title="Permanent link">&para;</a></h2>
+<p>Before configuring your own optimization, you can check your set-up with the smoke-test script
+<a href="https://github.com/liebherr-aerospace/rago/blob/main/examples/run_quick_exp.py"><code>examples/run_quick_exp.py</code></a>.
+It runs a short Optuna optimization on a tiny CRAG subset (5 train / 5 test samples, 8 trials by default):</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># Retriever only: no LLM needed (fastest)</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/run_quick_exp.py<span class="w"> </span>--mode<span class="w"> </span>retriever
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="c1"># Full RAG (retriever + reader) optimized with BERTScore, LLM called directly on Ollama (TEST_OLLAMA_HOST)</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/run_quick_exp.py<span class="w"> </span>--mode<span class="w"> </span>rag
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="c1"># Same through the LiteLLM proxy (LITELLM_PROXY_URL / LITELLM_PROXY_API_KEY)</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/run_quick_exp.py<span class="w"> </span>--mode<span class="w"> </span>rag<span class="w"> </span>--backend<span class="w"> </span>litellm
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="c1"># Pairwise optimization with an LLM judge, more trials</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/run_quick_exp.py<span class="w"> </span>--mode<span class="w"> </span>rag<span class="w"> </span>--optim<span class="w"> </span>pairwise<span class="w"> </span>--n-trials<span class="w"> </span><span class="m">20</span>
+</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--mode</code></td>
+<td><code>retriever</code></td>
+<td><code>retriever</code> (retriever only, <code>RetrievalF1Evaluator</code>) or <code>rag</code> (retriever + reader)</td>
+</tr>
+<tr>
+<td><code>--optim</code></td>
+<td><code>simple</code></td>
+<td><code>simple</code> or <code>pairwise</code> (LLM judge comparing candidates, <code>rag</code> mode only)</td>
+</tr>
+<tr>
+<td><code>--backend</code></td>
+<td><code>LLM_BACKEND</code> or <code>ollama</code></td>
+<td><code>ollama</code> (direct) or <code>litellm</code> (proxy), see <a href="../../../installation/ollama/">Ollama</a> / <a href="../../../installation/litellm/">LiteLLM proxy</a></td>
+</tr>
+<tr>
+<td><code>--n-trials</code></td>
+<td><code>8</code></td>
+<td>Number of Optuna trials (half of them random startup trials)</td>
+</tr>
+<tr>
+<td><code>--train-samples</code> / <code>--test-samples</code></td>
+<td><code>5</code> / <code>5</code></td>
+<td>Number of CRAG samples in each split</td>
+</tr>
+<tr>
+<td><code>--num-distractors</code></td>
+<td><code>5</code></td>
+<td>Distractor documents added per sample</td>
+</tr>
+</tbody>
+</table>
+<p>Each run writes its results to a new folder <code>examples/results/&lt;YYYYMMDD-HHMMSS&gt;_&lt;experiment_name&gt;/</code> (git-ignored),
+so previous runs are never overwritten. The best configuration and the train/test scores are printed at the end.
+Visualize a run with:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>uv<span class="w"> </span>run<span class="w"> </span>optuna-dashboard<span class="w"> </span>sqlite:///examples/results/&lt;run_folder&gt;/study.db
+</span></code></pre></div>
+<p>The script is also a compact example of how to build datasets, config spaces, evaluators and optimization managers:
+copy it as a starting point for your own experiments.</p>
 <h2 id="configure-your-optimization">🛠️ Configure Your Optimization<a class="headerlink" href="#configure-your-optimization" title="Permanent link">&para;</a></h2>
 <p>RAGO uses <strong>Optuna</strong> as its optimization framework.</p>
 <p>Just a reminder on the configuration:</p>
 <blockquote>
-<p>[!CAUTION]
-- <code>TEST_OLLAMA_HOST</code> needs to be an env variable, "https://ollama.myserver.i" for instance
-- If you use the BM25 retriever you need to specify 2 env variables to use <code>OPEN SEARCH</code>. In our case we use elasticsearch, therefore here are our current variables:
+<p>Warning
+- LLM calls (readers, LLM judges) go directly to Ollama through the <code>TEST_OLLAMA_HOST</code> env variable ("https://ollama.myserver.i" for instance), or through a LiteLLM proxy with <code>LLM_BACKEND=litellm</code>: see <a href="../../../installation/ollama/">Ollama</a> and <a href="../../../installation/litellm/">LiteLLM proxy</a>
+- If you use the BM25 retriever you need to specify 2 env variables to use <code>OPEN SEARCH</code>. See <a href="../../../installation/elasticsearch/">Elasticsearch / OpenSearch</a>. For instance:
   - <code>OPENSEARCH_URL</code> is set to "https://node.myserver.i/"
   - <code>OPENSEARCH_INDEX_NAME</code> is set to "rago_xp" for instance</p>
 </blockquote>
 <p>The main components of the optimization frameworks are:</p>
 <h3 id="the-basic-optimization-parameters">The Basic optimization parameters<a class="headerlink" href="#the-basic-optimization-parameters" title="Permanent link">&para;</a></h3>
-<p><div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.optimization.manager</span><span class="w"> </span><span class="kn">import</span> <span class="n">OptimParams</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">params</span> <span class="o">=</span> <span class="n">OptimParams</span><span class="p">(</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">experiment_name</span><span class="o">=</span><span class="s2">"my_experiment"</span><span class="p">,</span>    <span class="c1"># Name for saving results</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">n_startup_trials</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span>                <span class="c1"># Random trials before TPE starts</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">n_iter</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span>                          <span class="c1"># Total number of trials</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">)</span>
+<p><div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.optimization.manager</span><span class="w"> </span><span class="kn">import</span> <span class="n">OptimParams</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">params</span> <span class="o">=</span> <span class="n">OptimParams</span><span class="p">(</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="n">experiment_name</span><span class="o">=</span><span class="s2">&quot;my_experiment&quot;</span><span class="p">,</span>    <span class="c1"># Name for saving results</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="n">n_startup_trials</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span>                <span class="c1"># Random trials before TPE starts</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="n">n_iter</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span>                          <span class="c1"># Total number of trials</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="p">)</span>
 </span></code></pre></div>
 <strong>Parameters explained:</strong>
 - <code>experiment_name</code>: Unique identifier for your optimization run. Results are saved in <code>experiments/{experiment_name}/</code>
@@ -1384,26 +1489,25 @@
 - <code>n_iter</code>: Total number of configurations to test</p>
 <h3 id="the-optimization-manager">The Optimization manager<a class="headerlink" href="#the-optimization-manager" title="Permanent link">&para;</a></h3>
 <p>The manager orchestrates the optimization process:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.model.wrapper.rag.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">RAG</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.optimization.manager</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimpleDirectOptunaManager</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># Split dataset into train/test</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">datasets</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"train"</span><span class="p">:</span> <span class="n">train_ds</span><span class="p">,</span> <span class="s2">"test"</span><span class="p">:</span> <span class="n">test_ds</span><span class="p">}</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="n">optimizer</span> <span class="o">=</span> <span class="n">SimpleDirectOptunaManager</span><span class="p">(</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>    <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">,</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>    <span class="n">datasets</span><span class="o">=</span><span class="n">datasets</span><span class="p">,</span>              <span class="c1"># Dictionary with 'train' and 'test' splits</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>    <span class="n">optim_evaluator</span><span class="o">=</span><span class="n">evaluator</span><span class="p">,</span>      <span class="c1"># Evaluator for optimization</span>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>    <span class="n">optim_metric_name</span><span class="o">=</span><span class="s2">"bert_score_f1"</span><span class="p">,</span>  <span class="c1"># Metric to optimize</span>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>    <span class="n">test_evaluators</span><span class="o">=</span><span class="p">[</span><span class="n">evaluator</span><span class="p">],</span>    <span class="c1"># Evaluators for final test</span>
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>    <span class="n">model_cls</span><span class="o">=</span><span class="n">RAG</span><span class="p">,</span>                  <span class="c1"># Model built from each sampled config: model_cls.make(config, ctx)</span>
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>    <span class="n">config_space</span><span class="o">=</span><span class="n">config_space</span><span class="p">,</span>      <span class="c1"># TunableModelConfigSpace whose configs model_cls accepts</span>
-</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>    <span class="n">sampler</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>                   <span class="c1"># Optional: custom sampler (default: TPE)</span>
-</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>    <span class="n">pruner</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>                    <span class="c1"># Optional: custom pruner (default: Optuna's MedianPruner)</span>
-</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.model.wrapper.rag.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">RAG</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.optimization.manager</span><span class="w"> </span><span class="kn">import</span> <span class="n">SingleOptunaManager</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1"># Split dataset into train/test</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">datasets</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;train&quot;</span><span class="p">:</span> <span class="n">train_ds</span><span class="p">,</span> <span class="s2">&quot;test&quot;</span><span class="p">:</span> <span class="n">test_ds</span><span class="p">}</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="n">optimizer</span> <span class="o">=</span> <span class="n">SingleOptunaManager</span><span class="p">(</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>    <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">,</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>    <span class="n">datasets</span><span class="o">=</span><span class="n">datasets</span><span class="p">,</span>              <span class="c1"># Dictionary with &#39;train&#39; and &#39;test&#39; splits</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>    <span class="n">optim_evaluator</span><span class="o">=</span><span class="n">evaluator</span><span class="p">,</span>      <span class="c1"># Evaluator whose score is maximized (e.g. BertScore(&quot;f1&quot;))</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>    <span class="n">test_evaluators</span><span class="o">=</span><span class="p">[</span><span class="n">evaluator</span><span class="p">],</span>    <span class="c1"># Evaluators for final test</span>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>    <span class="n">model_cls</span><span class="o">=</span><span class="n">RAG</span><span class="p">,</span>                  <span class="c1"># Model built from each sampled config: model_cls.make(config, ctx)</span>
+</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>    <span class="n">config_space</span><span class="o">=</span><span class="n">config_space</span><span class="p">,</span>      <span class="c1"># TunableModelConfigSpace whose configs model_cls accepts</span>
+</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>    <span class="n">sampler</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>                   <span class="c1"># Optional: custom sampler (default: TPE)</span>
+</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>    <span class="n">pruner</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>                    <span class="c1"># Optional: custom pruner (default: Optuna&#39;s MedianPruner)</span>
+</span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="p">)</span>
 </span></code></pre></div>
 <blockquote>
-<p><code>optim_metric_name</code> must be one of the keys returned by the evaluator, e.g. <code>bert_score_f1</code> for <code>BertScore</code>, <code>correctness</code> for LLM judges, <code>relevancy</code> / <code>precision</code> / <code>context_f1</code> for <code>ContextRetrievalEvaluator</code>.</p>
+<p>Each evaluator returns <strong>one</strong> metric, which is the optimized score: choose the metric when building the evaluator, e.g. <code>BertScore("f1")</code> (or <code>"precision"</code> / <code>"recall"</code>), <code>SimpleLLMEvaluator</code> for an LLM judge, <code>RetrievalF1Evaluator</code> / <code>RetrievalPrecisionEvaluator</code> / <code>RetrievalRecallEvaluator</code> for the retriever. See <a href="../../evaluation/evaluator/">Evaluators</a>.</p>
 </blockquote>
 <h3 id="default-sampler-and-pruner">Default Sampler and Pruner<a class="headerlink" href="#default-sampler-and-pruner" title="Permanent link">&para;</a></h3>
 <p><strong>Sampler</strong> (default: <code>optuna.samplers.TPESampler</code>):
@@ -1419,130 +1523,130 @@
 - Especially useful for multi-step evaluations (e.g., evaluating on multiple test samples)</p>
 <h3 id="custom-samplerpruner-advanced">Custom Sampler/Pruner (Advanced)<a class="headerlink" href="#custom-samplerpruner-advanced" title="Permanent link">&para;</a></h3>
 <p>You can use several pruners and override sampler defaults for advanced control:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">optuna</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="c1"># Custom TPE with specific parameters</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">custom_sampler</span> <span class="o">=</span> <span class="n">optuna</span><span class="o">.</span><span class="n">samplers</span><span class="o">.</span><span class="n">TPESampler</span><span class="p">(</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="n">n_startup_trials</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="n">multivariate</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>      <span class="c1"># Model parameter interactions</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span>                <span class="c1"># Reproducibility</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="p">)</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="c1"># More aggressive pruning</span>
-</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="n">custom_pruner</span> <span class="o">=</span> <span class="n">optuna</span><span class="o">.</span><span class="n">pruners</span><span class="o">.</span><span class="n">MedianPruner</span><span class="p">(</span>
-</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>    <span class="n">n_startup_trials</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span>
-</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>    <span class="n">n_warmup_steps</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>       <span class="c1"># Don't prune until 3 evaluations</span>
-</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="p">)</span>
-</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>
-</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="c1"># Split dataset into train/test</span>
-</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="n">datasets</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"train"</span><span class="p">:</span> <span class="n">train_ds</span><span class="p">,</span> <span class="s2">"test"</span><span class="p">:</span> <span class="n">test_ds</span><span class="p">}</span>
-</span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>
-</span><span id="__span-2-19"><a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="n">optimizer</span> <span class="o">=</span> <span class="n">SimpleDirectOptunaManager</span><span class="p">(</span>
-</span><span id="__span-2-20"><a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>    <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">,</span>
-</span><span id="__span-2-21"><a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a>    <span class="n">datasets</span><span class="o">=</span><span class="n">datasets</span><span class="p">,</span>
-</span><span id="__span-2-22"><a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a>    <span class="n">optim_evaluator</span><span class="o">=</span><span class="n">evaluator</span><span class="p">,</span>
-</span><span id="__span-2-23"><a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>    <span class="n">optim_metric_name</span><span class="o">=</span><span class="s2">"bert_score_f1"</span><span class="p">,</span>
-</span><span id="__span-2-24"><a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>    <span class="n">test_evaluators</span><span class="o">=</span><span class="p">[</span><span class="n">evaluator</span><span class="p">],</span>
-</span><span id="__span-2-25"><a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a>    <span class="n">model_cls</span><span class="o">=</span><span class="n">RAG</span><span class="p">,</span>
-</span><span id="__span-2-26"><a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a>    <span class="n">config_space</span><span class="o">=</span><span class="n">config_space</span><span class="p">,</span>
-</span><span id="__span-2-27"><a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a>    <span class="n">sampler</span><span class="o">=</span><span class="n">custom_sampler</span><span class="p">,</span>
-</span><span id="__span-2-28"><a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a>    <span class="n">pruner</span><span class="o">=</span><span class="n">custom_pruner</span><span class="p">,</span>
-</span><span id="__span-2-29"><a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">optuna</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="c1"># Custom TPE with specific parameters</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">custom_sampler</span> <span class="o">=</span> <span class="n">optuna</span><span class="o">.</span><span class="n">samplers</span><span class="o">.</span><span class="n">TPESampler</span><span class="p">(</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="n">n_startup_trials</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="n">multivariate</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>      <span class="c1"># Model parameter interactions</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span>                <span class="c1"># Reproducibility</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="p">)</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="c1"># More aggressive pruning</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="n">custom_pruner</span> <span class="o">=</span> <span class="n">optuna</span><span class="o">.</span><span class="n">pruners</span><span class="o">.</span><span class="n">MedianPruner</span><span class="p">(</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>    <span class="n">n_startup_trials</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>    <span class="n">n_warmup_steps</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>       <span class="c1"># Don&#39;t prune until 3 evaluations</span>
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="p">)</span>
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>
+</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="c1"># Split dataset into train/test</span>
+</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="n">datasets</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;train&quot;</span><span class="p">:</span> <span class="n">train_ds</span><span class="p">,</span> <span class="s2">&quot;test&quot;</span><span class="p">:</span> <span class="n">test_ds</span><span class="p">}</span>
+</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>
+</span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a><span class="n">optimizer</span> <span class="o">=</span> <span class="n">SingleOptunaManager</span><span class="p">(</span>
+</span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>    <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">,</span>
+</span><span id="__span-4-21"><a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a>    <span class="n">datasets</span><span class="o">=</span><span class="n">datasets</span><span class="p">,</span>
+</span><span id="__span-4-22"><a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a>    <span class="n">optim_evaluator</span><span class="o">=</span><span class="n">evaluator</span><span class="p">,</span>
+</span><span id="__span-4-23"><a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a>    <span class="n">test_evaluators</span><span class="o">=</span><span class="p">[</span><span class="n">evaluator</span><span class="p">],</span>
+</span><span id="__span-4-24"><a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a>    <span class="n">model_cls</span><span class="o">=</span><span class="n">RAG</span><span class="p">,</span>
+</span><span id="__span-4-25"><a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a>    <span class="n">config_space</span><span class="o">=</span><span class="n">config_space</span><span class="p">,</span>
+</span><span id="__span-4-26"><a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a>    <span class="n">sampler</span><span class="o">=</span><span class="n">custom_sampler</span><span class="p">,</span>
+</span><span id="__span-4-27"><a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a>    <span class="n">pruner</span><span class="o">=</span><span class="n">custom_pruner</span><span class="p">,</span>
+</span><span id="__span-4-28"><a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a><span class="p">)</span>
 </span></code></pre></div>
 <h2 id="complete-example">📔 Complete Example<a class="headerlink" href="#complete-example" title="Permanent link">&para;</a></h2>
 <h3 id="optimization-from-a-rag-dataset">Optimization from a RAG dataset<a class="headerlink" href="#optimization-from-a-rag-dataset" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="n">RAGDataset</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.eval</span><span class="w"> </span><span class="kn">import</span> <span class="n">BertScore</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.model.wrapper.rag.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">RAG</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.optimization.manager</span><span class="w"> </span><span class="kn">import</span> <span class="n">OptimParams</span><span class="p">,</span> <span class="n">SimpleDirectOptunaManager</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.optimization.search_space.rag_config_space</span><span class="w"> </span><span class="kn">import</span> <span class="n">RAGConfigSpace</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.optimization.search_space.retriever_config_space</span><span class="w"> </span><span class="kn">import</span> <span class="n">RetrieverConfigSpace</span>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="c1"># 1. Configure optimization</span>
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="n">params</span> <span class="o">=</span> <span class="n">OptimParams</span><span class="p">(</span>
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>    <span class="n">experiment_name</span><span class="o">=</span><span class="s2">"my_rag_optimization"</span><span class="p">,</span>
-</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>    <span class="n">n_startup_trials</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span>     <span class="c1"># 50 random trials</span>
-</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>    <span class="n">n_iter</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span>             <span class="c1"># 1000 total trials</span>
-</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="p">)</span>
-</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>
-</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="c1"># 2. Load dataset and evaluator</span>
-</span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="n">full_ds</span> <span class="o">=</span> <span class="n">RAGDataset</span><span class="o">.</span><span class="n">load_dataset</span><span class="p">(</span><span class="s2">"crag"</span><span class="p">)</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">50</span><span class="p">)</span>
-</span><span id="__span-3-17"><a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a><span class="n">evaluator</span> <span class="o">=</span> <span class="n">BertScore</span><span class="p">()</span>
-</span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a>
-</span><span id="__span-3-19"><a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a><span class="c1"># 3. Split dataset into train/test (e.g., 80/20 split)</span>
-</span><span id="__span-3-20"><a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a><span class="n">datasets</span> <span class="o">=</span> <span class="n">full_ds</span><span class="o">.</span><span class="n">split_dataset</span><span class="p">([</span><span class="mf">0.8</span><span class="p">],</span> <span class="n">split_names</span><span class="o">=</span><span class="p">[</span><span class="s2">"train"</span><span class="p">,</span> <span class="s2">"test"</span><span class="p">],</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
-</span><span id="__span-3-21"><a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a>
-</span><span id="__span-3-22"><a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a><span class="c1"># 4. Define search space</span>
-</span><span id="__span-3-23"><a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a><span class="n">config_space</span> <span class="o">=</span> <span class="n">RAGConfigSpace</span><span class="p">()</span>
-</span><span id="__span-3-24"><a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a>
-</span><span id="__span-3-25"><a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a><span class="c1"># 5. Instantiate the optimizer (TPE sampler + Optuna's MedianPruner by default)</span>
-</span><span id="__span-3-26"><a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a><span class="n">optimizer</span> <span class="o">=</span> <span class="n">SimpleDirectOptunaManager</span><span class="p">(</span>
-</span><span id="__span-3-27"><a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a>    <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">,</span>
-</span><span id="__span-3-28"><a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a>    <span class="n">datasets</span><span class="o">=</span><span class="n">datasets</span><span class="p">,</span>
-</span><span id="__span-3-29"><a id="__codelineno-3-29" name="__codelineno-3-29" href="#__codelineno-3-29"></a>    <span class="n">optim_evaluator</span><span class="o">=</span><span class="n">evaluator</span><span class="p">,</span>
-</span><span id="__span-3-30"><a id="__codelineno-3-30" name="__codelineno-3-30" href="#__codelineno-3-30"></a>    <span class="n">optim_metric_name</span><span class="o">=</span><span class="s2">"bert_score_f1"</span><span class="p">,</span>
-</span><span id="__span-3-31"><a id="__codelineno-3-31" name="__codelineno-3-31" href="#__codelineno-3-31"></a>    <span class="n">test_evaluators</span><span class="o">=</span><span class="p">[</span><span class="n">evaluator</span><span class="p">],</span>
-</span><span id="__span-3-32"><a id="__codelineno-3-32" name="__codelineno-3-32" href="#__codelineno-3-32"></a>    <span class="n">model_cls</span><span class="o">=</span><span class="n">RAG</span><span class="p">,</span>
-</span><span id="__span-3-33"><a id="__codelineno-3-33" name="__codelineno-3-33" href="#__codelineno-3-33"></a>    <span class="n">config_space</span><span class="o">=</span><span class="n">config_space</span><span class="p">,</span>
-</span><span id="__span-3-34"><a id="__codelineno-3-34" name="__codelineno-3-34" href="#__codelineno-3-34"></a><span class="p">)</span>
-</span><span id="__span-3-35"><a id="__codelineno-3-35" name="__codelineno-3-35" href="#__codelineno-3-35"></a>
-</span><span id="__span-3-36"><a id="__codelineno-3-36" name="__codelineno-3-36" href="#__codelineno-3-36"></a><span class="c1"># 6. Start optimization</span>
-</span><span id="__span-3-37"><a id="__codelineno-3-37" name="__codelineno-3-37" href="#__codelineno-3-37"></a><span class="n">optimizer</span><span class="o">.</span><span class="n">optimize</span><span class="p">()</span>
-</span><span id="__span-3-38"><a id="__codelineno-3-38" name="__codelineno-3-38" href="#__codelineno-3-38"></a>
-</span><span id="__span-3-39"><a id="__codelineno-3-39" name="__codelineno-3-39" href="#__codelineno-3-39"></a><span class="c1"># 7. Get best configuration</span>
-</span><span id="__span-3-40"><a id="__codelineno-3-40" name="__codelineno-3-40" href="#__codelineno-3-40"></a><span class="n">study</span> <span class="o">=</span> <span class="n">optimizer</span><span class="o">.</span><span class="n">manager</span>  <span class="c1"># Access the Optuna study</span>
-</span><span id="__span-3-41"><a id="__codelineno-3-41" name="__codelineno-3-41" href="#__codelineno-3-41"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Best score: </span><span class="si">{</span><span class="n">study</span><span class="o">.</span><span class="n">best_value</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="__span-3-42"><a id="__codelineno-3-42" name="__codelineno-3-42" href="#__codelineno-3-42"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Best config: </span><span class="si">{</span><span class="n">study</span><span class="o">.</span><span class="n">best_params</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="n">RAGDataset</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.eval</span><span class="w"> </span><span class="kn">import</span> <span class="n">BertScore</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.model.wrapper.rag.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">RAG</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.optimization.manager</span><span class="w"> </span><span class="kn">import</span> <span class="n">OptimParams</span><span class="p">,</span> <span class="n">SingleOptunaManager</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.optimization.search_space.rag_config_space</span><span class="w"> </span><span class="kn">import</span> <span class="n">RAGConfigSpace</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.optimization.search_space.retriever_config_space</span><span class="w"> </span><span class="kn">import</span> <span class="n">RetrieverConfigSpace</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="c1"># 1. Configure optimization</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="n">params</span> <span class="o">=</span> <span class="n">OptimParams</span><span class="p">(</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>    <span class="n">experiment_name</span><span class="o">=</span><span class="s2">&quot;my_rag_optimization&quot;</span><span class="p">,</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>    <span class="n">n_startup_trials</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span>     <span class="c1"># 50 random trials</span>
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>    <span class="n">n_iter</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span>             <span class="c1"># 1000 total trials</span>
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="p">)</span>
+</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>
+</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="c1"># 2. Load dataset and evaluator</span>
+</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="n">full_ds</span> <span class="o">=</span> <span class="n">RAGDataset</span><span class="o">.</span><span class="n">load_dataset</span><span class="p">(</span><span class="s2">&quot;crag&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">50</span><span class="p">)</span>
+</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a><span class="n">evaluator</span> <span class="o">=</span> <span class="n">BertScore</span><span class="p">(</span><span class="s2">&quot;f1&quot;</span><span class="p">)</span>
+</span><span id="__span-5-18"><a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a>
+</span><span id="__span-5-19"><a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a><span class="c1"># 3. Split dataset into train/test (e.g., 80/20 split)</span>
+</span><span id="__span-5-20"><a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a><span class="n">datasets</span> <span class="o">=</span> <span class="n">full_ds</span><span class="o">.</span><span class="n">split_dataset</span><span class="p">([</span><span class="mf">0.8</span><span class="p">],</span> <span class="n">split_names</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;train&quot;</span><span class="p">,</span> <span class="s2">&quot;test&quot;</span><span class="p">],</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+</span><span id="__span-5-21"><a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a>
+</span><span id="__span-5-22"><a id="__codelineno-5-22" name="__codelineno-5-22" href="#__codelineno-5-22"></a><span class="c1"># 4. Define search space</span>
+</span><span id="__span-5-23"><a id="__codelineno-5-23" name="__codelineno-5-23" href="#__codelineno-5-23"></a><span class="n">config_space</span> <span class="o">=</span> <span class="n">RAGConfigSpace</span><span class="p">()</span>
+</span><span id="__span-5-24"><a id="__codelineno-5-24" name="__codelineno-5-24" href="#__codelineno-5-24"></a>
+</span><span id="__span-5-25"><a id="__codelineno-5-25" name="__codelineno-5-25" href="#__codelineno-5-25"></a><span class="c1"># 5. Instantiate the optimizer (TPE sampler + Optuna&#39;s MedianPruner by default)</span>
+</span><span id="__span-5-26"><a id="__codelineno-5-26" name="__codelineno-5-26" href="#__codelineno-5-26"></a><span class="n">optimizer</span> <span class="o">=</span> <span class="n">SingleOptunaManager</span><span class="p">(</span>
+</span><span id="__span-5-27"><a id="__codelineno-5-27" name="__codelineno-5-27" href="#__codelineno-5-27"></a>    <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">,</span>
+</span><span id="__span-5-28"><a id="__codelineno-5-28" name="__codelineno-5-28" href="#__codelineno-5-28"></a>    <span class="n">datasets</span><span class="o">=</span><span class="n">datasets</span><span class="p">,</span>
+</span><span id="__span-5-29"><a id="__codelineno-5-29" name="__codelineno-5-29" href="#__codelineno-5-29"></a>    <span class="n">optim_evaluator</span><span class="o">=</span><span class="n">evaluator</span><span class="p">,</span>
+</span><span id="__span-5-30"><a id="__codelineno-5-30" name="__codelineno-5-30" href="#__codelineno-5-30"></a>    <span class="n">test_evaluators</span><span class="o">=</span><span class="p">[</span><span class="n">evaluator</span><span class="p">],</span>
+</span><span id="__span-5-31"><a id="__codelineno-5-31" name="__codelineno-5-31" href="#__codelineno-5-31"></a>    <span class="n">model_cls</span><span class="o">=</span><span class="n">RAG</span><span class="p">,</span>
+</span><span id="__span-5-32"><a id="__codelineno-5-32" name="__codelineno-5-32" href="#__codelineno-5-32"></a>    <span class="n">config_space</span><span class="o">=</span><span class="n">config_space</span><span class="p">,</span>
+</span><span id="__span-5-33"><a id="__codelineno-5-33" name="__codelineno-5-33" href="#__codelineno-5-33"></a><span class="p">)</span>
+</span><span id="__span-5-34"><a id="__codelineno-5-34" name="__codelineno-5-34" href="#__codelineno-5-34"></a>
+</span><span id="__span-5-35"><a id="__codelineno-5-35" name="__codelineno-5-35" href="#__codelineno-5-35"></a><span class="c1"># 6. Start optimization</span>
+</span><span id="__span-5-36"><a id="__codelineno-5-36" name="__codelineno-5-36" href="#__codelineno-5-36"></a><span class="n">optimizer</span><span class="o">.</span><span class="n">optimize</span><span class="p">()</span>
+</span><span id="__span-5-37"><a id="__codelineno-5-37" name="__codelineno-5-37" href="#__codelineno-5-37"></a>
+</span><span id="__span-5-38"><a id="__codelineno-5-38" name="__codelineno-5-38" href="#__codelineno-5-38"></a><span class="c1"># 7. Get best configuration</span>
+</span><span id="__span-5-39"><a id="__codelineno-5-39" name="__codelineno-5-39" href="#__codelineno-5-39"></a><span class="n">study</span> <span class="o">=</span> <span class="n">optimizer</span><span class="o">.</span><span class="n">manager</span>  <span class="c1"># Access the Optuna study</span>
+</span><span id="__span-5-40"><a id="__codelineno-5-40" name="__codelineno-5-40" href="#__codelineno-5-40"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Best score: </span><span class="si">{</span><span class="n">study</span><span class="o">.</span><span class="n">best_value</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span id="__span-5-41"><a id="__codelineno-5-41" name="__codelineno-5-41" href="#__codelineno-5-41"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Best config: </span><span class="si">{</span><span class="n">study</span><span class="o">.</span><span class="n">best_params</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span id="__span-5-42"><a id="__codelineno-5-42" name="__codelineno-5-42" href="#__codelineno-5-42"></a>
+</span><span id="__span-5-43"><a id="__codelineno-5-43" name="__codelineno-5-43" href="#__codelineno-5-43"></a><span class="c1"># 8. Evaluate the best configuration on the test set (also saved in best_rag_results.json)</span>
+</span><span id="__span-5-44"><a id="__codelineno-5-44" name="__codelineno-5-44" href="#__codelineno-5-44"></a><span class="n">result</span> <span class="o">=</span> <span class="n">optimizer</span><span class="o">.</span><span class="n">test</span><span class="p">()</span>
+</span><span id="__span-5-45"><a id="__codelineno-5-45" name="__codelineno-5-45" href="#__codelineno-5-45"></a><span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">train_score</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">evals</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">config</span><span class="p">)</span>
 </span></code></pre></div>
 <h3 id="optimization-from-a-list-of-documents">Optimization from a list of Documents<a class="headerlink" href="#optimization-from-a-list-of-documents" title="Permanent link">&para;</a></h3>
 <p>To instantiate the manager from a seed set of documents and generate synthetic documents:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">cast</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="n">QADatasetLoader</span><span class="p">,</span> <span class="n">RAGDataset</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.eval</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimpleLLMEvaluator</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.model.wrapper.rag.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">RAG</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.optimization.manager</span><span class="w"> </span><span class="kn">import</span> <span class="n">OptimParams</span><span class="p">,</span> <span class="n">SimpleDirectOptunaManager</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.optimization.search_space.llm_config_space</span><span class="w"> </span><span class="kn">import</span> <span class="n">OllamaLLMConfigSpace</span>
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.optimization.search_space.param_space</span><span class="w"> </span><span class="kn">import</span> <span class="n">CategoricalParamSpace</span>
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.optimization.search_space.rag_config_space</span><span class="w"> </span><span class="kn">import</span> <span class="n">RAGConfigSpace</span>
-</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.optimization.search_space.reader_config_space</span><span class="w"> </span><span class="kn">import</span> <span class="n">LangchainReaderConfigSpace</span>
-</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>
-</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="c1"># 1. Configure optimization</span>
-</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="n">params</span> <span class="o">=</span> <span class="n">OptimParams</span><span class="p">(</span>
-</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>    <span class="n">n_iter</span> <span class="o">=</span> <span class="mi">10</span><span class="p">,</span>
-</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="p">)</span>
-</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>
-</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="c1"># 2. Get corpus data and evaluator</span>
-</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a><span class="n">corpus</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="n">RAGDataset</span><span class="p">,</span> <span class="n">QADatasetLoader</span><span class="o">.</span><span class="n">load_dataset</span><span class="p">(</span><span class="n">RAGDataset</span><span class="p">,</span> <span class="s2">"crag"</span><span class="p">))</span><span class="o">.</span><span class="n">corpus_docs</span><span class="p">[:</span><span class="mi">200</span><span class="p">]</span>
-</span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a><span class="n">evaluator</span> <span class="o">=</span> <span class="n">SimpleLLMEvaluator</span><span class="o">.</span><span class="n">make</span><span class="p">()</span>
-</span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>
-</span><span id="__span-4-21"><a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a><span class="c1"># 3. Define search space</span>
-</span><span id="__span-4-22"><a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a><span class="n">config_space</span> <span class="o">=</span> <span class="n">RAGConfigSpace</span><span class="p">(</span>
-</span><span id="__span-4-23"><a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a>    <span class="n">reader_space</span> <span class="o">=</span> <span class="n">LangchainReaderConfigSpace</span><span class="p">(</span>
-</span><span id="__span-4-24"><a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a>        <span class="n">OllamaLLMConfigSpace</span><span class="p">(</span><span class="n">model_name</span><span class="o">=</span><span class="n">CategoricalParamSpace</span><span class="p">(</span><span class="n">choices</span><span class="o">=</span><span class="p">[</span><span class="s2">"smollm:1.7b"</span><span class="p">])),</span>
-</span><span id="__span-4-25"><a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a>    <span class="p">),</span>
-</span><span id="__span-4-26"><a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a><span class="p">)</span>
-</span><span id="__span-4-27"><a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a>
-</span><span id="__span-4-28"><a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a><span class="c1"># 4. Instantiate the optimizer from seed data (generates synthetic Q&amp;A pairs)</span>
-</span><span id="__span-4-29"><a id="__codelineno-4-29" name="__codelineno-4-29" href="#__codelineno-4-29"></a><span class="n">optimizer</span> <span class="o">=</span> <span class="n">SimpleDirectOptunaManager</span><span class="o">.</span><span class="n">from_seed_data</span><span class="p">(</span>
-</span><span id="__span-4-30"><a id="__codelineno-4-30" name="__codelineno-4-30" href="#__codelineno-4-30"></a>    <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">,</span>
-</span><span id="__span-4-31"><a id="__codelineno-4-31" name="__codelineno-4-31" href="#__codelineno-4-31"></a>    <span class="n">seed_data</span><span class="o">=</span><span class="n">corpus</span><span class="p">,</span>
-</span><span id="__span-4-32"><a id="__codelineno-4-32" name="__codelineno-4-32" href="#__codelineno-4-32"></a>    <span class="n">splits</span><span class="o">=</span><span class="p">(</span><span class="mf">0.8</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">),</span>                  <span class="c1"># Train/test split</span>
-</span><span id="__span-4-33"><a id="__codelineno-4-33" name="__codelineno-4-33" href="#__codelineno-4-33"></a>    <span class="n">optim_evaluator</span><span class="o">=</span><span class="n">evaluator</span><span class="p">,</span>
-</span><span id="__span-4-34"><a id="__codelineno-4-34" name="__codelineno-4-34" href="#__codelineno-4-34"></a>    <span class="n">optim_metric_name</span><span class="o">=</span><span class="s2">"correctness"</span><span class="p">,</span>
-</span><span id="__span-4-35"><a id="__codelineno-4-35" name="__codelineno-4-35" href="#__codelineno-4-35"></a>    <span class="n">test_evaluators</span><span class="o">=</span><span class="p">[</span><span class="n">evaluator</span><span class="p">],</span>
-</span><span id="__span-4-36"><a id="__codelineno-4-36" name="__codelineno-4-36" href="#__codelineno-4-36"></a>    <span class="n">model_cls</span><span class="o">=</span><span class="n">RAG</span><span class="p">,</span>
-</span><span id="__span-4-37"><a id="__codelineno-4-37" name="__codelineno-4-37" href="#__codelineno-4-37"></a>    <span class="n">config_space</span><span class="o">=</span><span class="n">config_space</span><span class="p">,</span>
-</span><span id="__span-4-38"><a id="__codelineno-4-38" name="__codelineno-4-38" href="#__codelineno-4-38"></a><span class="p">)</span>
-</span><span id="__span-4-39"><a id="__codelineno-4-39" name="__codelineno-4-39" href="#__codelineno-4-39"></a>
-</span><span id="__span-4-40"><a id="__codelineno-4-40" name="__codelineno-4-40" href="#__codelineno-4-40"></a><span class="c1"># 5. Start optimization</span>
-</span><span id="__span-4-41"><a id="__codelineno-4-41" name="__codelineno-4-41" href="#__codelineno-4-41"></a><span class="n">optimizer</span><span class="o">.</span><span class="n">optimize</span><span class="p">()</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">cast</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="n">QADatasetLoader</span><span class="p">,</span> <span class="n">RAGDataset</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.eval</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimpleLLMEvaluator</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.model.wrapper.rag.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">RAG</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.optimization.manager</span><span class="w"> </span><span class="kn">import</span> <span class="n">OptimParams</span><span class="p">,</span> <span class="n">SingleOptunaManager</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.optimization.search_space.llm_config_space</span><span class="w"> </span><span class="kn">import</span> <span class="n">OllamaLLMConfigSpace</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.optimization.search_space.param_space</span><span class="w"> </span><span class="kn">import</span> <span class="n">CategoricalParamSpace</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.optimization.search_space.rag_config_space</span><span class="w"> </span><span class="kn">import</span> <span class="n">RAGConfigSpace</span>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.optimization.search_space.reader_config_space</span><span class="w"> </span><span class="kn">import</span> <span class="n">LangchainReaderConfigSpace</span>
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="c1"># 1. Configure optimization</span>
+</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="n">params</span> <span class="o">=</span> <span class="n">OptimParams</span><span class="p">(</span>
+</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>    <span class="n">n_iter</span> <span class="o">=</span> <span class="mi">10</span><span class="p">,</span>
+</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a><span class="p">)</span>
+</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>
+</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a><span class="c1"># 2. Get corpus data and evaluator</span>
+</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a><span class="n">corpus</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="n">RAGDataset</span><span class="p">,</span> <span class="n">QADatasetLoader</span><span class="o">.</span><span class="n">load_dataset</span><span class="p">(</span><span class="n">RAGDataset</span><span class="p">,</span> <span class="s2">&quot;crag&quot;</span><span class="p">))</span><span class="o">.</span><span class="n">corpus_docs</span><span class="p">[:</span><span class="mi">200</span><span class="p">]</span>
+</span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a><span class="n">evaluator</span> <span class="o">=</span> <span class="n">SimpleLLMEvaluator</span><span class="o">.</span><span class="n">make</span><span class="p">()</span>
+</span><span id="__span-6-20"><a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a>
+</span><span id="__span-6-21"><a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a><span class="c1"># 3. Define search space</span>
+</span><span id="__span-6-22"><a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a><span class="n">config_space</span> <span class="o">=</span> <span class="n">RAGConfigSpace</span><span class="p">(</span>
+</span><span id="__span-6-23"><a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a>    <span class="n">reader_space</span> <span class="o">=</span> <span class="n">LangchainReaderConfigSpace</span><span class="p">(</span>
+</span><span id="__span-6-24"><a id="__codelineno-6-24" name="__codelineno-6-24" href="#__codelineno-6-24"></a>        <span class="n">OllamaLLMConfigSpace</span><span class="p">(</span><span class="n">model_name</span><span class="o">=</span><span class="n">CategoricalParamSpace</span><span class="p">(</span><span class="n">choices</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;smollm:1.7b&quot;</span><span class="p">])),</span>
+</span><span id="__span-6-25"><a id="__codelineno-6-25" name="__codelineno-6-25" href="#__codelineno-6-25"></a>    <span class="p">),</span>
+</span><span id="__span-6-26"><a id="__codelineno-6-26" name="__codelineno-6-26" href="#__codelineno-6-26"></a><span class="p">)</span>
+</span><span id="__span-6-27"><a id="__codelineno-6-27" name="__codelineno-6-27" href="#__codelineno-6-27"></a>
+</span><span id="__span-6-28"><a id="__codelineno-6-28" name="__codelineno-6-28" href="#__codelineno-6-28"></a><span class="c1"># 4. Instantiate the optimizer from seed data (generates synthetic Q&amp;A pairs)</span>
+</span><span id="__span-6-29"><a id="__codelineno-6-29" name="__codelineno-6-29" href="#__codelineno-6-29"></a><span class="n">optimizer</span> <span class="o">=</span> <span class="n">SingleOptunaManager</span><span class="o">.</span><span class="n">from_seed_data</span><span class="p">(</span>
+</span><span id="__span-6-30"><a id="__codelineno-6-30" name="__codelineno-6-30" href="#__codelineno-6-30"></a>    <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">,</span>
+</span><span id="__span-6-31"><a id="__codelineno-6-31" name="__codelineno-6-31" href="#__codelineno-6-31"></a>    <span class="n">seed_data</span><span class="o">=</span><span class="n">corpus</span><span class="p">,</span>
+</span><span id="__span-6-32"><a id="__codelineno-6-32" name="__codelineno-6-32" href="#__codelineno-6-32"></a>    <span class="n">splits</span><span class="o">=</span><span class="p">(</span><span class="mf">0.8</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">),</span>                  <span class="c1"># Train/test split</span>
+</span><span id="__span-6-33"><a id="__codelineno-6-33" name="__codelineno-6-33" href="#__codelineno-6-33"></a>    <span class="n">optim_evaluator</span><span class="o">=</span><span class="n">evaluator</span><span class="p">,</span>
+</span><span id="__span-6-34"><a id="__codelineno-6-34" name="__codelineno-6-34" href="#__codelineno-6-34"></a>    <span class="n">test_evaluators</span><span class="o">=</span><span class="p">[</span><span class="n">evaluator</span><span class="p">],</span>
+</span><span id="__span-6-35"><a id="__codelineno-6-35" name="__codelineno-6-35" href="#__codelineno-6-35"></a>    <span class="n">model_cls</span><span class="o">=</span><span class="n">RAG</span><span class="p">,</span>
+</span><span id="__span-6-36"><a id="__codelineno-6-36" name="__codelineno-6-36" href="#__codelineno-6-36"></a>    <span class="n">config_space</span><span class="o">=</span><span class="n">config_space</span><span class="p">,</span>
+</span><span id="__span-6-37"><a id="__codelineno-6-37" name="__codelineno-6-37" href="#__codelineno-6-37"></a><span class="p">)</span>
+</span><span id="__span-6-38"><a id="__codelineno-6-38" name="__codelineno-6-38" href="#__codelineno-6-38"></a>
+</span><span id="__span-6-39"><a id="__codelineno-6-39" name="__codelineno-6-39" href="#__codelineno-6-39"></a><span class="c1"># 5. Start optimization</span>
+</span><span id="__span-6-40"><a id="__codelineno-6-40" name="__codelineno-6-40" href="#__codelineno-6-40"></a><span class="n">optimizer</span><span class="o">.</span><span class="n">optimize</span><span class="p">()</span>
 </span></code></pre></div>
 <blockquote>
 <p><strong>Thinking models</strong> (e.g. <code>qwen3</code>, <code>qwen3.5</code>): <code>OllamaLLMConfigSpace</code> has <code>reasoning=False</code> by default, so they answer directly. With <code>reasoning=None</code> or <code>True</code>, the thinking tokens count in <code>max_new_tokens</code> and can leave the answer empty (score 0 on every trial). See <a href="../../rag/reader/#thinking-models">Thinking models</a>.</p>
 <p>You can also replace the <code>LangchainReaderConfigSpace</code> by <code>LlamaIndexReaderConfigSpace</code> to run the LlamaIndex reader. In addition to generation via the LLM, the <code>LlamaIndexReaderConfigSpace</code> provides more advanced capabilities, such as 'refine', 'compact', and 'summarize' methods, which process chunks and may involve multiple LLM calls.</p>
-<p>[!CAUTION]
-You can also replace the <code>SimpleDirectOptunaManager</code> by <code>SimplePairWiseOptunaManager</code> to run the pair-wise optimization.</p>
+<p>You can also replace the <code>SingleOptunaManager</code> by <code>PairWiseOptunaManager</code> to run the pair-wise optimization. Its <code>optim_evaluator</code> must be able to compare candidates, i.e. an LLM judge such as <code>SimpleLLMEvaluator</code> (not <code>BertScore</code>).</p>
 </blockquote>
 <h3 id="optimize-a-single-component">Optimize a single component<a class="headerlink" href="#optimize-a-single-component" title="Permanent link">&para;</a></h3>
 <p>The manager builds each sampled config with <code>model_cls.make(config, ctx)</code>, so you can optimize the retriever or the reader alone by passing the matching pair:</p>
@@ -1558,22 +1662,22 @@ You can also replace the <code>SimpleDirectOptunaManager</code> by <code>SimpleP
 <tr>
 <td><code>RAGConfigSpace</code></td>
 <td><code>RAG</code> (retriever + reader)</td>
-<td><code>BertScore</code> / <code>bert_score_f1</code>, LLM judge / <code>correctness</code></td>
+<td><code>BertScore("f1")</code>, LLM judge (<code>SimpleLLMEvaluator</code>)</td>
 </tr>
 <tr>
 <td><code>RetrieverConfigSpace</code> (vector or BM25)</td>
 <td><code>LangchainRetrieverWrapper</code></td>
-<td><code>ContextRetrievalEvaluator</code> / <code>relevancy</code>, <code>precision</code>, <code>context_f1</code></td>
+<td><code>RetrievalF1Evaluator</code>, <code>RetrievalPrecisionEvaluator</code>, <code>RetrievalRecallEvaluator</code></td>
 </tr>
 <tr>
 <td><code>RetrieverConfigSpace</code> (<code>HybridRetriever</code> only)</td>
-<td><code>HybridLangchainRetrieverWrapper</code></td>
-<td><code>ContextRetrievalEvaluator</code></td>
+<td><code>HybridLangchainRetrieverWrapper</code> (<code>rago.model.wrapper.retriever</code>)</td>
+<td><code>RetrievalF1Evaluator</code></td>
 </tr>
 <tr>
 <td><code>QdrantRetrieverConfigSpace</code></td>
 <td><code>QdrantRetrieverWrapper</code></td>
-<td><code>ContextRetrievalEvaluator</code></td>
+<td><code>RetrievalF1Evaluator</code></td>
 </tr>
 <tr>
 <td><code>LangchainReaderConfigSpace</code></td>
@@ -1591,38 +1695,38 @@ You can also replace the <code>SimpleDirectOptunaManager</code> by <code>SimpleP
 <p>A retriever-only study uses one <code>model_cls</code>, so it cannot mix <code>HybridRetriever</code> with vector/BM25 choices. Inside a <code>RAG</code>, all retriever types can be mixed.</p>
 </blockquote>
 <p>Retriever-only optimization does not call any LLM, so it is fast:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="n">RAGDataset</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.eval</span><span class="w"> </span><span class="kn">import</span> <span class="n">ContextRetrievalEvaluator</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.model.wrapper.retriever.langchain_retriever</span><span class="w"> </span><span class="kn">import</span> <span class="n">LangchainRetrieverWrapper</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.optimization.manager</span><span class="w"> </span><span class="kn">import</span> <span class="n">OptimParams</span><span class="p">,</span> <span class="n">SimpleDirectOptunaManager</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.optimization.search_space.param_space</span><span class="w"> </span><span class="kn">import</span> <span class="n">CategoricalParamSpace</span><span class="p">,</span> <span class="n">IntParamSpace</span>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.optimization.search_space.retriever_config_space</span><span class="w"> </span><span class="kn">import</span> <span class="n">RetrieverConfigSpace</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="n">datasets</span> <span class="o">=</span> <span class="n">RAGDataset</span><span class="o">.</span><span class="n">load_dataset</span><span class="p">(</span><span class="s2">"crag"</span><span class="p">)</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">50</span><span class="p">)</span><span class="o">.</span><span class="n">split_dataset</span><span class="p">([</span><span class="mf">0.8</span><span class="p">],</span> <span class="n">split_names</span><span class="o">=</span><span class="p">[</span><span class="s2">"train"</span><span class="p">,</span> <span class="s2">"test"</span><span class="p">],</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="n">evaluator</span> <span class="o">=</span> <span class="n">ContextRetrievalEvaluator</span><span class="p">()</span>  <span class="c1"># returns relevancy, precision and context_f1</span>
-</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>
-</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="n">optimizer</span> <span class="o">=</span> <span class="n">SimpleDirectOptunaManager</span><span class="p">(</span>
-</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>    <span class="n">params</span><span class="o">=</span><span class="n">OptimParams</span><span class="p">(</span><span class="n">experiment_name</span><span class="o">=</span><span class="s2">"retriever_only"</span><span class="p">,</span> <span class="n">n_iter</span><span class="o">=</span><span class="mi">50</span><span class="p">),</span>
-</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>    <span class="n">datasets</span><span class="o">=</span><span class="n">datasets</span><span class="p">,</span>
-</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>    <span class="n">optim_evaluator</span><span class="o">=</span><span class="n">evaluator</span><span class="p">,</span>
-</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>    <span class="n">optim_metric_name</span><span class="o">=</span><span class="s2">"context_f1"</span><span class="p">,</span>  <span class="c1"># "relevancy" alone pushes towards a large top_k</span>
-</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>    <span class="n">test_evaluators</span><span class="o">=</span><span class="p">[</span><span class="n">evaluator</span><span class="p">],</span>
-</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>    <span class="n">model_cls</span><span class="o">=</span><span class="n">LangchainRetrieverWrapper</span><span class="p">,</span>
-</span><span id="__span-5-18"><a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a>    <span class="n">config_space</span><span class="o">=</span><span class="n">RetrieverConfigSpace</span><span class="p">(</span>
-</span><span id="__span-5-19"><a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a>        <span class="c1"># BM25Retriever needs OpenSearch (see env variables above)</span>
-</span><span id="__span-5-20"><a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a>        <span class="n">retriever_type_name</span><span class="o">=</span><span class="n">CategoricalParamSpace</span><span class="p">(</span><span class="n">choices</span><span class="o">=</span><span class="p">[</span><span class="s2">"VectorIndexRetriever"</span><span class="p">,</span> <span class="s2">"BM25Retriever"</span><span class="p">]),</span>
-</span><span id="__span-5-21"><a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a>        <span class="n">top_k</span><span class="o">=</span><span class="n">IntParamSpace</span><span class="p">(</span><span class="n">low</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="mi">10</span><span class="p">),</span>
-</span><span id="__span-5-22"><a id="__codelineno-5-22" name="__codelineno-5-22" href="#__codelineno-5-22"></a>    <span class="p">),</span>
-</span><span id="__span-5-23"><a id="__codelineno-5-23" name="__codelineno-5-23" href="#__codelineno-5-23"></a><span class="p">)</span>
-</span><span id="__span-5-24"><a id="__codelineno-5-24" name="__codelineno-5-24" href="#__codelineno-5-24"></a><span class="n">optimizer</span><span class="o">.</span><span class="n">optimize</span><span class="p">()</span>
-</span><span id="__span-5-25"><a id="__codelineno-5-25" name="__codelineno-5-25" href="#__codelineno-5-25"></a><span class="n">result</span> <span class="o">=</span> <span class="n">optimizer</span><span class="o">.</span><span class="n">test</span><span class="p">()</span>
-</span><span id="__span-5-26"><a id="__codelineno-5-26" name="__codelineno-5-26" href="#__codelineno-5-26"></a><span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">mean_evals</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">config</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="n">RAGDataset</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.eval</span><span class="w"> </span><span class="kn">import</span> <span class="n">RetrievalF1Evaluator</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.model.wrapper.retriever.langchain_retriever</span><span class="w"> </span><span class="kn">import</span> <span class="n">LangchainRetrieverWrapper</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.optimization.manager</span><span class="w"> </span><span class="kn">import</span> <span class="n">OptimParams</span><span class="p">,</span> <span class="n">SingleOptunaManager</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.optimization.search_space.param_space</span><span class="w"> </span><span class="kn">import</span> <span class="n">CategoricalParamSpace</span><span class="p">,</span> <span class="n">IntParamSpace</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.optimization.search_space.retriever_config_space</span><span class="w"> </span><span class="kn">import</span> <span class="n">RetrieverConfigSpace</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="n">datasets</span> <span class="o">=</span> <span class="n">RAGDataset</span><span class="o">.</span><span class="n">load_dataset</span><span class="p">(</span><span class="s2">&quot;crag&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">50</span><span class="p">)</span><span class="o">.</span><span class="n">split_dataset</span><span class="p">([</span><span class="mf">0.8</span><span class="p">],</span> <span class="n">split_names</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;train&quot;</span><span class="p">,</span> <span class="s2">&quot;test&quot;</span><span class="p">],</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="n">evaluator</span> <span class="o">=</span> <span class="n">RetrievalF1Evaluator</span><span class="p">()</span>  <span class="c1"># recall alone (RetrievalRecallEvaluator) pushes towards a large top_k</span>
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="n">optimizer</span> <span class="o">=</span> <span class="n">SingleOptunaManager</span><span class="p">(</span>
+</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>    <span class="n">params</span><span class="o">=</span><span class="n">OptimParams</span><span class="p">(</span><span class="n">experiment_name</span><span class="o">=</span><span class="s2">&quot;retriever_only&quot;</span><span class="p">,</span> <span class="n">n_iter</span><span class="o">=</span><span class="mi">50</span><span class="p">),</span>
+</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>    <span class="n">datasets</span><span class="o">=</span><span class="n">datasets</span><span class="p">,</span>
+</span><span id="__span-7-14"><a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>    <span class="n">optim_evaluator</span><span class="o">=</span><span class="n">evaluator</span><span class="p">,</span>
+</span><span id="__span-7-15"><a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>    <span class="n">test_evaluators</span><span class="o">=</span><span class="p">[</span><span class="n">evaluator</span><span class="p">],</span>
+</span><span id="__span-7-16"><a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>    <span class="n">model_cls</span><span class="o">=</span><span class="n">LangchainRetrieverWrapper</span><span class="p">,</span>
+</span><span id="__span-7-17"><a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a>    <span class="n">config_space</span><span class="o">=</span><span class="n">RetrieverConfigSpace</span><span class="p">(</span>
+</span><span id="__span-7-18"><a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a>        <span class="c1"># BM25Retriever needs OpenSearch (see env variables above)</span>
+</span><span id="__span-7-19"><a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a>        <span class="n">retriever_type_name</span><span class="o">=</span><span class="n">CategoricalParamSpace</span><span class="p">(</span><span class="n">choices</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;VectorIndexRetriever&quot;</span><span class="p">,</span> <span class="s2">&quot;BM25Retriever&quot;</span><span class="p">]),</span>
+</span><span id="__span-7-20"><a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a>        <span class="n">top_k</span><span class="o">=</span><span class="n">IntParamSpace</span><span class="p">(</span><span class="n">low</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="mi">10</span><span class="p">),</span>
+</span><span id="__span-7-21"><a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a>    <span class="p">),</span>
+</span><span id="__span-7-22"><a id="__codelineno-7-22" name="__codelineno-7-22" href="#__codelineno-7-22"></a><span class="p">)</span>
+</span><span id="__span-7-23"><a id="__codelineno-7-23" name="__codelineno-7-23" href="#__codelineno-7-23"></a><span class="n">optimizer</span><span class="o">.</span><span class="n">optimize</span><span class="p">()</span>
+</span><span id="__span-7-24"><a id="__codelineno-7-24" name="__codelineno-7-24" href="#__codelineno-7-24"></a><span class="n">result</span> <span class="o">=</span> <span class="n">optimizer</span><span class="o">.</span><span class="n">test</span><span class="p">()</span>
+</span><span id="__span-7-25"><a id="__codelineno-7-25" name="__codelineno-7-25" href="#__codelineno-7-25"></a><span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">train_score</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">evals</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">config</span><span class="p">)</span>
 </span></code></pre></div>
 <blockquote>
 <p>Changing the categorical choices or the optimized metric of an existing study is not supported by Optuna: use a new <code>experiment_name</code>.</p>
 </blockquote>
 <h2 id="to-go-further">⛵ To go further<a class="headerlink" href="#to-go-further" title="Permanent link">&para;</a></h2>
 <p>👉 <a href="../../rag/rag_configuration/#pimp-your-rag-configuration-space">Pimp your RAG configuration space (retriever and reader)</a></p>
+<p>👉 <a href="../../../code_architecture/overview/#complete-optimization-flow">How it works under the hood: the complete optimization flow</a> (sampling a config, building the model, evaluating it and updating Optuna, trial after trial)</p>
 <blockquote>
 <p>When you run an experiment with an already existing experiment name and with the same configuration spaces, Optuna will keep computing the experiment by using the previous iterations and computes.</p>
 </blockquote>
@@ -1630,7 +1734,7 @@ You can also replace the <code>SimpleDirectOptunaManager</code> by <code>SimpleP
 <p>A log file exists in each experiment directory that is created and contains all the important optimization steps, for instance in <code>experiments/my_experiment/my_experiment.log</code>.</p>
 <h3 id="visualization">👀 Visualization<a class="headerlink" href="#visualization" title="Permanent link">&para;</a></h3>
 <p>During the optimization process, in order to visualize the optimization details and identify hyperparameter importance, <code>Optuna</code> also offers an interactive dashboard to visualize the results. Here is how to use it (in directory experiments/my_experiment/ if exist):</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>optuna-dashboard<span class="w"> </span>sqlite:///experiments/my_experiment/study.db
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>uv<span class="w"> </span>run<span class="w"> </span>optuna-dashboard<span class="w"> </span>sqlite:///experiments/my_experiment/study.db
 </span></code></pre></div>
 <hr />
 <h2 id="related-documentation">📚 Related Documentation<a class="headerlink" href="#related-documentation" title="Permanent link">&para;</a></h2>
@@ -1638,6 +1742,7 @@ You can also replace the <code>SimpleDirectOptunaManager</code> by <code>SimpleP
 <li><a href="https://optuna.readthedocs.io/">Optuna Documentation</a></li>
 <li><a href="../tpe/">TPE Algorithm</a></li>
 <li><a href="../../rag/rag_configuration/">RAG Configurations</a></li>
+<li><a href="../../../code_architecture/overview/#complete-optimization-flow">Code architecture: complete optimization flow</a></li>
 </ul>
 <hr />
 
@@ -1757,10 +1862,10 @@ You can also replace the <code>SimpleDirectOptunaManager</code> by <code>SimpleP
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "toc.follow", "toc.integrate", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.code.annotate", "content.tabs.link"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "toc.follow", "toc.integrate", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.code.annotate", "content.tabs.link"], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.79ae519e.min.js"></script>
       
         <script src="../../../javascripts/katex.js"></script>
       

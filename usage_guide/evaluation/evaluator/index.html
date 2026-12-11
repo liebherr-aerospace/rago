@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.1">
     
     
       
@@ -33,10 +33,10 @@
       
     
     
-      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.484c7ddc.min.css">
       
         
-        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.ab4e12ef.min.css">
       
       
 
@@ -308,6 +308,8 @@
       
         
       
+        
+      
     
     
     
@@ -398,6 +400,34 @@
     
   
     Ollama
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../installation/litellm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LiteLLM proxy
   
 
     
@@ -772,10 +802,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#contextretrievalevaluator" class="md-nav__link">
+  <a href="#retrieval-evaluators" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ContextRetrievalEvaluator
+        Retrieval evaluators
       
     </span>
   </a>
@@ -1318,118 +1348,141 @@
 <h1 id="evaluators">Evaluators<a class="headerlink" href="#evaluators" title="Permanent link">&para;</a></h1>
 <p><strong>Evaluators</strong> are the core components that measure the quality of RAG system outputs by comparing generated answers against expected results or ground truth. RAGO provides multiple evaluation strategies—from simple metric-based evaluators (BERTScore, SimilarityScore) to LLM-as-judge evaluators—allowing you to choose the most appropriate method for your use case and optimize toward specific quality criteria.</p>
 <h2 id="base-evaluators">Base Evaluators<a class="headerlink" href="#base-evaluators" title="Permanent link">&para;</a></h2>
-<p>Evaluators are used to evaluate any <code>DataObject</code>. For evaluation they take as input one RAG output <code>evaluation</code> or two <code>pairwise_evaluation</code> and output a result as a either a single <code>Metric</code> or  a <code>dict[str, Metric]</code> object. A single Evaluator might return one or many metric.</p>
-<p>To get all the available evaluators simply run:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.eval.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseEvaluator</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">BaseEvaluator</span><span class="o">.</span><span class="n">list_available_evaluators</span><span class="p">()</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="c1"># Returns: ['bert_score', 'similarity']</span>
+<p>Evaluators are used to evaluate model outputs (<code>RAGOutput</code>, <code>RetrievalOutput</code>, <code>GenerationOutput</code>). Each evaluator returns <strong>a single <code>Metric</code></strong> whose <code>score</code> is the value optimized by the optimization managers (some metrics carry extra fields, e.g. <code>precision</code> / <code>recall</code> for <code>RetrievalF1Metric</code>).</p>
+<p>Evaluation takes two steps: build the evaluator reference from an <code>EvalSample</code>, then evaluate one output (<code>evaluate</code>) or several outputs at once (<code>evaluate_n_wise</code>):</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">reference</span> <span class="o">=</span> <span class="n">evaluator</span><span class="o">.</span><span class="n">get_evaluator_reference</span><span class="p">(</span><span class="n">eval_sample</span><span class="p">)</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">metric</span> <span class="o">=</span> <span class="n">evaluator</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">output</span><span class="p">,</span> <span class="n">reference</span><span class="p">)</span>                      <span class="c1"># Metric</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">metrics</span> <span class="o">=</span> <span class="n">evaluator</span><span class="o">.</span><span class="n">evaluate_n_wise</span><span class="p">([</span><span class="n">output_1</span><span class="p">,</span> <span class="n">output_2</span><span class="p">],</span> <span class="n">reference</span><span class="p">)</span>  <span class="c1"># list[Metric]</span>
 </span></code></pre></div>
-<p>To load a specific evaluator simply call <code>load</code> from the BaseEvaluator with the evaluator name:
+<p>To get all the available evaluators simply run:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.eval.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseEvaluator</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">evaluator</span> <span class="o">=</span> <span class="n">BaseEvaluator</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s1">'bert_score'</span><span class="p">)</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">BaseEvaluator</span><span class="o">.</span><span class="n">list_available_evaluators</span><span class="p">()</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># Returns: [&#39;precision&#39;, &#39;relevancy&#39;, &#39;f1&#39;, &#39;bert_score&#39;, &#39;similarity&#39;, &#39;simple_judge&#39;, &#39;cot_evaluator&#39;]</span>
+</span></code></pre></div>
+<p>To load a specific evaluator simply call <code>load</code> from the BaseEvaluator with the evaluator name:
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.eval.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseEvaluator</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">evaluator</span> <span class="o">=</span> <span class="n">BaseEvaluator</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">&quot;bert_score&quot;</span><span class="p">,</span> <span class="n">metric</span><span class="o">=</span><span class="s2">&quot;f1&quot;</span><span class="p">)</span>  <span class="c1"># kwargs are passed to the constructor</span>
 </span></code></pre></div></p>
 <h2 id="available-evaluators">Available Evaluators<a class="headerlink" href="#available-evaluators" title="Permanent link">&para;</a></h2>
 <h3 id="bertscore">BERTScore<a class="headerlink" href="#bertscore" title="Permanent link">&para;</a></h3>
-<p>The <strong>BERTScore</strong> evaluator uses BERT-based embeddings to compute the similarity between generated and reference answers. It returns three metrics: precision, recall, and F1 score.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.eval</span><span class="w"> </span><span class="kn">import</span> <span class="n">BertScore</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.data_objects</span><span class="w"> </span><span class="kn">import</span> <span class="n">EvalSample</span><span class="p">,</span> <span class="n">RAGOutput</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">evaluator</span> <span class="o">=</span> <span class="n">BertScore</span><span class="p">()</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="n">eval_sample</span> <span class="o">=</span> <span class="n">EvalSample</span><span class="p">(</span><span class="n">query</span><span class="o">=</span><span class="s2">"How old is thomas?"</span><span class="p">,</span> <span class="n">reference_answer</span><span class="o">=</span><span class="s2">"Thomas is 12 years old."</span><span class="p">)</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="n">output</span> <span class="o">=</span> <span class="n">RAGOutput</span><span class="p">(</span><span class="n">answer</span><span class="o">=</span><span class="s2">"Thomas is 12."</span><span class="p">)</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="n">eval_result</span> <span class="o">=</span> <span class="n">evaluator</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">output</span><span class="p">,</span> <span class="n">eval_sample</span><span class="p">)</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="nb">print</span><span class="p">(</span><span class="n">eval_result</span><span class="p">[</span><span class="s2">"precision"</span><span class="p">]</span><span class="o">.</span><span class="n">score</span><span class="p">)</span>  <span class="c1"># BERTScore precision</span>
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="nb">print</span><span class="p">(</span><span class="n">eval_result</span><span class="p">[</span><span class="s2">"recall"</span><span class="p">]</span><span class="o">.</span><span class="n">score</span><span class="p">)</span>     <span class="c1"># BERTScore recall</span>
-</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="nb">print</span><span class="p">(</span><span class="n">eval_result</span><span class="p">[</span><span class="s2">"f1"</span><span class="p">]</span><span class="o">.</span><span class="n">score</span><span class="p">)</span>          <span class="c1"># BERTScore F1</span>
+<p>The <strong>BERTScore</strong> evaluator uses BERT-based embeddings to compute the similarity between generated and reference answers. The metric to optimize (<code>"precision"</code>, <code>"recall"</code> or <code>"f1"</code>) is chosen at instantiation; the two others are returned in <code>additional_scores</code>.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.eval</span><span class="w"> </span><span class="kn">import</span> <span class="n">BertScore</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.data_objects</span><span class="w"> </span><span class="kn">import</span> <span class="n">EvalSample</span><span class="p">,</span> <span class="n">RAGOutput</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">evaluator</span> <span class="o">=</span> <span class="n">BertScore</span><span class="p">(</span><span class="s2">&quot;f1&quot;</span><span class="p">)</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">eval_sample</span> <span class="o">=</span> <span class="n">EvalSample</span><span class="p">(</span><span class="n">query</span><span class="o">=</span><span class="s2">&quot;How old is thomas?&quot;</span><span class="p">,</span> <span class="n">reference_answer</span><span class="o">=</span><span class="s2">&quot;Thomas is 12 years old.&quot;</span><span class="p">)</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="n">output</span> <span class="o">=</span> <span class="n">RAGOutput</span><span class="p">(</span><span class="n">retrieved_context</span><span class="o">=</span><span class="p">[],</span> <span class="n">answer</span><span class="o">=</span><span class="s2">&quot;Thomas is 12.&quot;</span><span class="p">)</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="n">metric</span> <span class="o">=</span> <span class="n">evaluator</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">output</span><span class="p">,</span> <span class="n">evaluator</span><span class="o">.</span><span class="n">get_evaluator_reference</span><span class="p">(</span><span class="n">eval_sample</span><span class="p">))</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="nb">print</span><span class="p">(</span><span class="n">metric</span><span class="o">.</span><span class="n">score</span><span class="p">)</span>              <span class="c1"># BERTScore F1</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="nb">print</span><span class="p">(</span><span class="n">metric</span><span class="o">.</span><span class="n">additional_scores</span><span class="p">)</span>  <span class="c1"># {&quot;precision&quot;: ..., &quot;recall&quot;: ...}</span>
 </span></code></pre></div>
 <p><strong>Key features:</strong>
-- Returns 3 metrics: <code>precision</code>, <code>recall</code>, <code>f1</code>
+- Returns a <code>BertScoreMetric</code>: <code>score</code> (chosen metric) + <code>additional_scores</code>
 - Based on BERT embeddings and cosine similarity
 - Independent evaluator (pairwise evaluation = 2 sequential evaluations)
 - Requires reference answer in the <code>EvalSample</code></p>
 <h3 id="similarityscore">SimilarityScore<a class="headerlink" href="#similarityscore" title="Permanent link">&para;</a></h3>
 <p>The <strong>SimilarityScore</strong> evaluator uses sentence transformers to compute the cosine similarity between generated and reference answers. It's faster than BERTScore and returns a single similarity score.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.eval</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimilarityScore</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.data_objects</span><span class="w"> </span><span class="kn">import</span> <span class="n">EvalSample</span><span class="p">,</span> <span class="n">RAGOutput</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1"># Default model: Qwen/Qwen3-Embedding-0.6B</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">evaluator</span> <span class="o">=</span> <span class="n">SimilarityScore</span><span class="p">()</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="c1"># Or specify a custom model</span>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="n">evaluator</span> <span class="o">=</span> <span class="n">SimilarityScore</span><span class="p">(</span><span class="n">model_name</span><span class="o">=</span><span class="s2">"BAAI/bge-large-en-v1.5"</span><span class="p">)</span>
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="n">eval_sample</span> <span class="o">=</span> <span class="n">EvalSample</span><span class="p">(</span><span class="n">query</span><span class="o">=</span><span class="s2">"How old is thomas?"</span><span class="p">,</span> <span class="n">reference_answer</span><span class="o">=</span><span class="s2">"Thomas is 12 years old."</span><span class="p">)</span>
-</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="n">output</span> <span class="o">=</span> <span class="n">RAGOutput</span><span class="p">(</span><span class="n">answer</span><span class="o">=</span><span class="s2">"Thomas is 12."</span><span class="p">)</span>
-</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>
-</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="n">eval_result</span> <span class="o">=</span> <span class="n">evaluator</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">output</span><span class="p">,</span> <span class="n">eval_sample</span><span class="p">)</span>
-</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="nb">print</span><span class="p">(</span><span class="n">eval_result</span><span class="p">[</span><span class="s2">"similarity"</span><span class="p">]</span><span class="o">.</span><span class="n">score</span><span class="p">)</span>  <span class="c1"># Cosine similarity score</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.eval</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimilarityScore</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.data_objects</span><span class="w"> </span><span class="kn">import</span> <span class="n">EvalSample</span><span class="p">,</span> <span class="n">RAGOutput</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="c1"># Default model: Qwen/Qwen3-Embedding-0.6B</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">evaluator</span> <span class="o">=</span> <span class="n">SimilarityScore</span><span class="p">()</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="c1"># Or specify a custom model</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="n">evaluator</span> <span class="o">=</span> <span class="n">SimilarityScore</span><span class="p">(</span><span class="n">model_name</span><span class="o">=</span><span class="s2">&quot;BAAI/bge-large-en-v1.5&quot;</span><span class="p">)</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="n">eval_sample</span> <span class="o">=</span> <span class="n">EvalSample</span><span class="p">(</span><span class="n">query</span><span class="o">=</span><span class="s2">&quot;How old is thomas?&quot;</span><span class="p">,</span> <span class="n">reference_answer</span><span class="o">=</span><span class="s2">&quot;Thomas is 12 years old.&quot;</span><span class="p">)</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="n">output</span> <span class="o">=</span> <span class="n">RAGOutput</span><span class="p">(</span><span class="n">retrieved_context</span><span class="o">=</span><span class="p">[],</span> <span class="n">answer</span><span class="o">=</span><span class="s2">&quot;Thomas is 12.&quot;</span><span class="p">)</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="n">metric</span> <span class="o">=</span> <span class="n">evaluator</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">output</span><span class="p">,</span> <span class="n">evaluator</span><span class="o">.</span><span class="n">get_evaluator_reference</span><span class="p">(</span><span class="n">eval_sample</span><span class="p">))</span>
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="nb">print</span><span class="p">(</span><span class="n">metric</span><span class="o">.</span><span class="n">score</span><span class="p">)</span>  <span class="c1"># Cosine similarity score</span>
 </span></code></pre></div>
 <p><strong>Key features:</strong>
-- Returns 1 metric: <code>similarity</code> (cosine similarity between embeddings)
+- Returns a <code>Metric</code> whose <code>score</code> is the cosine similarity between embeddings
 - Configurable sentence transformer model
 - Fast evaluation with normalized embeddings
 - Independent evaluator
 - Requires reference answer in the <code>EvalSample</code></p>
-<h3 id="contextretrievalevaluator">ContextRetrievalEvaluator<a class="headerlink" href="#contextretrievalevaluator" title="Permanent link">&para;</a></h3>
-<p>The context retrieval evaluator evaluates only the retrieved context (obtained by the RAG based on the query) compared to the source context (used by the generator to generate query).
-It returns three metrics:</p>
-<ul>
-<li><code>relevancy</code> (recall): proportion of the source context that is in the retrieved context.</li>
-<li><code>precision</code>: proportion of the retrieved chunks that match a source chunk (a chunk matches if it contains, or is contained in, a source chunk).</li>
-<li><code>context_f1</code>: harmonic mean of <code>relevancy</code> and <code>precision</code>.</li>
-</ul>
-<p>Therefore using it requires an <code>EvalSample</code> with <code>context</code>.</p>
-<p>The evaluator does not require any argument to be instantiated:
-<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.data_objects</span><span class="w"> </span><span class="kn">import</span> <span class="n">Document</span><span class="p">,</span> <span class="n">EvalSample</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.eval</span><span class="w"> </span><span class="kn">import</span> <span class="n">ContextRetrievalEvaluator</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">eval_sample</span> <span class="o">=</span> <span class="n">EvalSample</span><span class="p">(</span><span class="s2">"How old is thomas"</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="p">[</span><span class="n">Document</span><span class="p">(</span><span class="s2">"Thomas is 12."</span><span class="p">),</span> <span class="n">Document</span><span class="p">(</span><span class="s2">"Thomas was born 12 years ago."</span><span class="p">)])</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">evaluator</span> <span class="o">=</span> <span class="n">ContextRetrievalEvaluator</span><span class="p">()</span>
+<h3 id="retrieval-evaluators">Retrieval evaluators<a class="headerlink" href="#retrieval-evaluators" title="Permanent link">&para;</a></h3>
+<p>The retrieval evaluators evaluate only the retrieved context (obtained by the RAG based on the query) compared to the source context (used by the generator to generate the query). There is one evaluator per metric:</p>
+<table>
+<thead>
+<tr>
+<th>Evaluator</th>
+<th>Registry name</th>
+<th><code>score</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RetrievalRecallEvaluator</code></td>
+<td><code>relevancy</code></td>
+<td>proportion of the source context that is in the retrieved context</td>
+</tr>
+<tr>
+<td><code>RetrievalPrecisionEvaluator</code></td>
+<td><code>precision</code></td>
+<td>proportion of the retrieved chunks that match a source chunk</td>
+</tr>
+<tr>
+<td><code>RetrievalF1Evaluator</code></td>
+<td><code>f1</code></td>
+<td>harmonic mean of recall and precision (<code>RetrievalF1Metric</code> also exposes <code>recall</code> and <code>precision</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>A retrieved chunk matches a source chunk if it contains it and <code>len(retrieved) / len(source) &lt;= max_ratio</code> (constructor argument, default <code>1.0</code>, i.e. exact match).
+Using these evaluators requires an <code>EvalSample</code> with <code>context</code>:
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.data_objects</span><span class="w"> </span><span class="kn">import</span> <span class="n">Document</span><span class="p">,</span> <span class="n">EvalSample</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.eval</span><span class="w"> </span><span class="kn">import</span> <span class="n">RetrievalF1Evaluator</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">eval_sample</span> <span class="o">=</span> <span class="n">EvalSample</span><span class="p">(</span><span class="s2">&quot;How old is thomas&quot;</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="p">[</span><span class="n">Document</span><span class="p">(</span><span class="s2">&quot;Thomas is 12.&quot;</span><span class="p">),</span> <span class="n">Document</span><span class="p">(</span><span class="s2">&quot;Thomas was born 12 years ago.&quot;</span><span class="p">)])</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="n">evaluator</span> <span class="o">=</span> <span class="n">RetrievalF1Evaluator</span><span class="p">()</span>
 </span></code></pre></div>
 Below is an example of its usage:
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.data_objects</span><span class="w"> </span><span class="kn">import</span> <span class="n">RAGOutput</span><span class="p">,</span> <span class="n">RetrievedContext</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">eval_result</span> <span class="o">=</span> <span class="n">evaluator</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="n">RAGOutput</span><span class="p">(</span><span class="n">retrieved_context</span><span class="o">=</span><span class="p">[</span><span class="n">RetrievedContext</span><span class="p">(</span><span class="s2">"Thomas is 12."</span><span class="p">),</span> <span class="n">RetrievedContext</span><span class="p">(</span><span class="s2">"Paris is in France."</span><span class="p">)]),</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="n">eval_sample</span><span class="p">,</span>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="p">)</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="n">eval_result</span><span class="p">[</span><span class="s2">"relevancy"</span><span class="p">]</span><span class="o">.</span><span class="n">score</span>   <span class="c1"># Output: 0.5</span>
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="n">eval_result</span><span class="p">[</span><span class="s2">"precision"</span><span class="p">]</span><span class="o">.</span><span class="n">score</span>   <span class="c1"># Output: 0.5</span>
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="n">eval_result</span><span class="p">[</span><span class="s2">"context_f1"</span><span class="p">]</span><span class="o">.</span><span class="n">score</span>  <span class="c1"># Output: 0.5</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.data_objects</span><span class="w"> </span><span class="kn">import</span> <span class="n">RAGOutput</span><span class="p">,</span> <span class="n">RetrievedContext</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">output</span> <span class="o">=</span> <span class="n">RAGOutput</span><span class="p">(</span><span class="n">retrieved_context</span><span class="o">=</span><span class="p">[</span><span class="n">RetrievedContext</span><span class="p">(</span><span class="s2">&quot;Thomas is 12.&quot;</span><span class="p">),</span> <span class="n">RetrievedContext</span><span class="p">(</span><span class="s2">&quot;Paris is in France.&quot;</span><span class="p">)],</span> <span class="n">answer</span><span class="o">=</span><span class="s2">&quot;&quot;</span><span class="p">)</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="n">metric</span> <span class="o">=</span> <span class="n">evaluator</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">output</span><span class="p">,</span> <span class="n">evaluator</span><span class="o">.</span><span class="n">get_evaluator_reference</span><span class="p">(</span><span class="n">eval_sample</span><span class="p">))</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="n">metric</span><span class="o">.</span><span class="n">score</span>      <span class="c1"># Output: 0.5 (F1)</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="n">metric</span><span class="o">.</span><span class="n">recall</span>     <span class="c1"># Output: 0.5</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="n">metric</span><span class="o">.</span><span class="n">precision</span>  <span class="c1"># Output: 0.5</span>
 </span></code></pre></div>
-The output has retrieved 1 out of the 2 source contexts (relevancy = 0.5), and 1 out of its 2 retrieved chunks is relevant (precision = 0.5).</p>
+The output has retrieved 1 out of the 2 source contexts (recall = 0.5), and 1 out of its 2 retrieved chunks is relevant (precision = 0.5).</p>
 <p>If the <code>EvalSample</code> has no context, all metrics are 1. If it has context but nothing was retrieved, all metrics are 0.</p>
 <blockquote>
-<p>[!NOTE]
-<code>RelevancyEvaluator</code> and <code>PrecisionEvaluator</code> are deprecated. They still work and return only the <code>relevancy</code> or <code>precision</code> key, respectively.</p>
+<p>[!TIP]
+When optimizing a retriever, prefer <code>RetrievalF1Evaluator</code>: optimizing the recall alone pushes towards a large <code>top_k</code>.</p>
 </blockquote>
 <p><strong>Key features:</strong>
-- Returns 3 metrics: <code>relevancy</code>, <code>precision</code>, <code>context_f1</code>
 - Evaluates retrieval quality, not answer quality
-- Independent evaluator
-- Requires <code>context</code> in the <code>EvalSample</code></p>
+- Independent evaluators
+- Require <code>context</code> in the <code>EvalSample</code></p>
 <h2 id="independent-vs-dependent-evaluators">Independent vs Dependent Evaluators<a class="headerlink" href="#independent-vs-dependent-evaluators" title="Permanent link">&para;</a></h2>
-<p>The context retrieval evaluator is an <code>IndependentEvaluator</code>.
-This means evaluating two outputs with <code>pairwise_evaluation</code> is the same as evaluating both outputs independently:
-<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.data_objects</span><span class="w"> </span><span class="kn">import</span> <span class="n">Document</span><span class="p">,</span> <span class="n">EvalSample</span><span class="p">,</span> <span class="n">RAGOutput</span><span class="p">,</span> <span class="n">RetrievedContext</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">eval_sample</span> <span class="o">=</span> <span class="n">EvalSample</span><span class="p">(</span><span class="s2">"How old is thomas"</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="p">[</span><span class="n">Document</span><span class="p">(</span><span class="s2">"Thomas is 12."</span><span class="p">),</span> <span class="n">Document</span><span class="p">(</span><span class="s2">"Thomas was born 12 years ago."</span><span class="p">)])</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="n">evaluator</span> <span class="o">=</span> <span class="n">ContextRetrievalEvaluator</span><span class="p">()</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="n">output_1</span> <span class="o">=</span> <span class="n">RAGOutput</span><span class="p">(</span><span class="n">retrieved_context</span><span class="o">=</span><span class="p">[</span><span class="n">RetrievedContext</span><span class="p">(</span><span class="s2">"Thomas is 12."</span><span class="p">)])</span>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="n">output_2</span> <span class="o">=</span> <span class="n">RAGOutput</span><span class="p">(</span><span class="n">retrieved_context</span><span class="o">=</span><span class="p">[</span><span class="n">RetrievedContext</span><span class="p">(</span><span class="s2">"Thomas is 13."</span><span class="p">)])</span>
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>
-</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="n">eval_result_1</span> <span class="o">=</span> <span class="n">evaluator</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">output_1</span><span class="p">,</span> <span class="n">eval_sample</span><span class="p">)</span>
-</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="n">eval_result_2</span> <span class="o">=</span> <span class="n">evaluator</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">output_2</span><span class="p">,</span> <span class="n">eval_sample</span><span class="p">)</span>
-</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>
-</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="n">pairwise_eval_result_1</span><span class="p">,</span> <span class="n">pairwise_eval_result_2</span> <span class="o">=</span> <span class="n">evaluator</span><span class="o">.</span><span class="n">evaluate_n_wise</span><span class="p">([</span><span class="n">output_1</span><span class="p">,</span> <span class="n">output_2</span><span class="p">],</span> <span class="n">eval_sample</span><span class="p">)</span>
-</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>
-</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="k">assert</span> <span class="n">eval_result_1</span><span class="p">[</span><span class="s2">"relevancy"</span><span class="p">]</span><span class="o">.</span><span class="n">score</span> <span class="o">==</span> <span class="n">pairwise_eval_result_1</span><span class="p">[</span><span class="s2">"relevancy"</span><span class="p">]</span><span class="o">.</span><span class="n">score</span>
-</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a><span class="k">assert</span> <span class="n">eval_result_2</span><span class="p">[</span><span class="s2">"relevancy"</span><span class="p">]</span><span class="o">.</span><span class="n">score</span> <span class="o">==</span> <span class="n">pairwise_eval_result_2</span><span class="p">[</span><span class="s2">"relevancy"</span><span class="p">]</span><span class="o">.</span><span class="n">score</span>
+<p>The retrieval evaluators are independent evaluators.
+This means evaluating two outputs with <code>evaluate_n_wise</code> is the same as evaluating both outputs independently:
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.data_objects</span><span class="w"> </span><span class="kn">import</span> <span class="n">Document</span><span class="p">,</span> <span class="n">EvalSample</span><span class="p">,</span> <span class="n">RAGOutput</span><span class="p">,</span> <span class="n">RetrievedContext</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.eval</span><span class="w"> </span><span class="kn">import</span> <span class="n">RetrievalF1Evaluator</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="n">eval_sample</span> <span class="o">=</span> <span class="n">EvalSample</span><span class="p">(</span><span class="s2">&quot;How old is thomas&quot;</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="p">[</span><span class="n">Document</span><span class="p">(</span><span class="s2">&quot;Thomas is 12.&quot;</span><span class="p">),</span> <span class="n">Document</span><span class="p">(</span><span class="s2">&quot;Thomas was born 12 years ago.&quot;</span><span class="p">)])</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="n">evaluator</span> <span class="o">=</span> <span class="n">RetrievalF1Evaluator</span><span class="p">()</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="n">reference</span> <span class="o">=</span> <span class="n">evaluator</span><span class="o">.</span><span class="n">get_evaluator_reference</span><span class="p">(</span><span class="n">eval_sample</span><span class="p">)</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="n">output_1</span> <span class="o">=</span> <span class="n">RAGOutput</span><span class="p">(</span><span class="n">retrieved_context</span><span class="o">=</span><span class="p">[</span><span class="n">RetrievedContext</span><span class="p">(</span><span class="s2">&quot;Thomas is 12.&quot;</span><span class="p">)],</span> <span class="n">answer</span><span class="o">=</span><span class="s2">&quot;&quot;</span><span class="p">)</span>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="n">output_2</span> <span class="o">=</span> <span class="n">RAGOutput</span><span class="p">(</span><span class="n">retrieved_context</span><span class="o">=</span><span class="p">[</span><span class="n">RetrievedContext</span><span class="p">(</span><span class="s2">&quot;Thomas is 13.&quot;</span><span class="p">)],</span> <span class="n">answer</span><span class="o">=</span><span class="s2">&quot;&quot;</span><span class="p">)</span>
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="n">eval_result_1</span> <span class="o">=</span> <span class="n">evaluator</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">output_1</span><span class="p">,</span> <span class="n">reference</span><span class="p">)</span>
+</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="n">eval_result_2</span> <span class="o">=</span> <span class="n">evaluator</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">output_2</span><span class="p">,</span> <span class="n">reference</span><span class="p">)</span>
+</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>
+</span><span id="__span-7-14"><a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="n">pairwise_eval_result_1</span><span class="p">,</span> <span class="n">pairwise_eval_result_2</span> <span class="o">=</span> <span class="n">evaluator</span><span class="o">.</span><span class="n">evaluate_n_wise</span><span class="p">([</span><span class="n">output_1</span><span class="p">,</span> <span class="n">output_2</span><span class="p">],</span> <span class="n">reference</span><span class="p">)</span>
+</span><span id="__span-7-15"><a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>
+</span><span id="__span-7-16"><a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a><span class="k">assert</span> <span class="n">eval_result_1</span><span class="o">.</span><span class="n">score</span> <span class="o">==</span> <span class="n">pairwise_eval_result_1</span><span class="o">.</span><span class="n">score</span>
+</span><span id="__span-7-17"><a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a><span class="k">assert</span> <span class="n">eval_result_2</span><span class="o">.</span><span class="n">score</span> <span class="o">==</span> <span class="n">pairwise_eval_result_2</span><span class="o">.</span><span class="n">score</span>
 </span></code></pre></div></p>
 <p>More generally, any Evaluator in RAGO is either an independent evaluator or a dependent evaluator:</p>
 <ul>
@@ -1442,7 +1495,7 @@ This means evaluating two outputs with <code>pairwise_evaluation</code> is the s
 <p>where <span class="arithmatex">\(e_{\text{individual}}\)</span> is the individual evaluation function applied to each output separately.</p>
 <ul>
 <li>
-<p>Examples: <code>BertScore</code>, <code>SimilarityScore</code>, <code>ContextRetrievalEvaluator</code></p>
+<p>Examples: <code>BertScore</code>, <code>SimilarityScore</code>, <code>RetrievalF1Evaluator</code>, <code>RetrievalPrecisionEvaluator</code>, <code>RetrievalRecallEvaluator</code></p>
 </li>
 <li>
 <p><strong>Dependent evaluators</strong> inherit from <code>BaseDependentEvaluator</code>. This means that the example above would not hold (pairwise evaluation produces different results than individual evaluations).</p>
@@ -1467,54 +1520,57 @@ In the following subsection we present the <code>SimpleLLMEvaluator</code> only.
 This evaluator only outputs a score without explanation.</p>
 <p>The evaluators can be instantiated with the same logics as <code>DatasetGenerator</code>:</p>
 <p><strong>Default Instantiation:</strong>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.eval</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimpleLLMEvaluator</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="n">evaluator</span> <span class="o">=</span> <span class="n">SimpleLLMEvaluator</span><span class="p">()</span>
-</span></code></pre></div></p>
-<p><strong>Instantiation with a LLMConfig:</strong>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.eval</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimpleLLMEvaluator</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.eval.llm_evaluator.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">LLMEvaluatorConfig</span>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.model.configs.llm_config.langchain</span><span class="w"> </span><span class="kn">import</span> <span class="n">LangchainOllamaConfig</span>
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="n">llm_config</span> <span class="o">=</span> <span class="n">LangchainOllamaConfig</span><span class="p">(</span><span class="n">model_name</span><span class="o">=</span><span class="s2">"smollm2:1.7b"</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span> <span class="mf">0.0</span><span class="p">)</span>
-</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="n">evaluator_config</span> <span class="o">=</span> <span class="n">LLMEvaluatorConfig</span><span class="p">(</span><span class="n">judge</span> <span class="o">=</span> <span class="n">llm_config</span><span class="p">)</span>
-</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="n">evaluator</span> <span class="o">=</span> <span class="n">SimpleLLMEvaluator</span><span class="o">.</span><span class="n">make</span><span class="p">(</span><span class="n">evaluator_config</span><span class="p">)</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="n">evaluator</span> <span class="o">=</span> <span class="n">SimpleLLMEvaluator</span><span class="p">()</span>  <span class="c1"># or SimpleLLMEvaluator.make()</span>
+</span></code></pre></div>
+The default judge follows the <code>LLM_BACKEND</code> environment variable (direct Ollama or LiteLLM proxy, see <a href="../../../installation/litellm/">LiteLLM proxy</a>).</p>
+<p><strong>Instantiation with a LLMConfig:</strong>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.eval</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimpleLLMEvaluator</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.eval.generation_evaluator.llm_evaluator.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">LLMEvaluatorConfig</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.model.configs.llm_config.langchain</span><span class="w"> </span><span class="kn">import</span> <span class="n">LangchainOllamaConfig</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="n">llm_config</span> <span class="o">=</span> <span class="n">LangchainOllamaConfig</span><span class="p">(</span><span class="n">model_name</span><span class="o">=</span><span class="s2">&quot;smollm2:1.7b&quot;</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span> <span class="mf">0.0</span><span class="p">)</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="n">evaluator_config</span> <span class="o">=</span> <span class="n">LLMEvaluatorConfig</span><span class="p">(</span><span class="n">judge</span> <span class="o">=</span> <span class="n">llm_config</span><span class="p">)</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="n">evaluator</span> <span class="o">=</span> <span class="n">SimpleLLMEvaluator</span><span class="o">.</span><span class="n">make</span><span class="p">(</span><span class="n">evaluator_config</span><span class="p">)</span>
 </span></code></pre></div></p>
 <p><strong>Instantiation with an existing LLM:</strong></p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.eval</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimpleLLMEvaluator</span>
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.model.configs.llm_config.langchain</span><span class="w"> </span><span class="kn">import</span> <span class="n">LangchainOllamaConfig</span>
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.model.wrapper.llm_agent.llm_agent_factory</span><span class="w"> </span><span class="kn">import</span> <span class="n">LLMAgentFactory</span>
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="n">llm_config</span> <span class="o">=</span> <span class="n">LangchainOllamaConfig</span><span class="p">(</span><span class="n">model_name</span><span class="o">=</span><span class="s2">"phi3:3.8b-mini-128k-instruct-q8_0"</span><span class="p">)</span>
-</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="n">llm_agent</span> <span class="o">=</span> <span class="n">LLMAgentFactory</span><span class="o">.</span><span class="n">make</span><span class="p">(</span><span class="n">llm_config</span><span class="p">)</span>
-</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="n">evaluator</span> <span class="o">=</span> <span class="n">SimpleLLMEvaluator</span><span class="p">(</span><span class="n">llm_agent</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.eval</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimpleLLMEvaluator</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.model.configs.llm_config.langchain</span><span class="w"> </span><span class="kn">import</span> <span class="n">LangchainOllamaConfig</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.model.wrapper.llm_agent.llm_agent_factory</span><span class="w"> </span><span class="kn">import</span> <span class="n">LLMAgentFactory</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="n">llm_config</span> <span class="o">=</span> <span class="n">LangchainOllamaConfig</span><span class="p">(</span><span class="n">model_name</span><span class="o">=</span><span class="s2">&quot;phi3:3.8b-mini-128k-instruct-q8_0&quot;</span><span class="p">)</span>
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="n">llm_agent</span> <span class="o">=</span> <span class="n">LLMAgentFactory</span><span class="o">.</span><span class="n">make</span><span class="p">(</span><span class="n">llm_config</span><span class="p">)</span>
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="n">evaluator</span> <span class="o">=</span> <span class="n">SimpleLLMEvaluator</span><span class="p">(</span><span class="n">llm_agent</span><span class="p">)</span>
 </span></code></pre></div>
 <p><strong>Usage examples:</strong></p>
 <ol>
 <li>
 <p><strong>Individual evaluation:</strong></p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.data_objects</span><span class="w"> </span><span class="kn">import</span> <span class="n">EvalSample</span><span class="p">,</span> <span class="n">RAGOutput</span>
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="n">eval_sample</span> <span class="o">=</span> <span class="n">EvalSample</span><span class="p">(</span><span class="n">query</span><span class="o">=</span><span class="s2">"How old is thomas?"</span><span class="p">)</span>
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="n">eval_result</span> <span class="o">=</span> <span class="n">evaluator</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">RAGOutput</span><span class="p">(</span><span class="s2">"Thomas is 12."</span><span class="p">),</span> <span class="n">eval_sample</span><span class="p">)</span>
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="n">eval_result</span><span class="p">[</span><span class="s2">"correctness"</span><span class="p">]</span><span class="o">.</span><span class="n">score</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.data_objects</span><span class="w"> </span><span class="kn">import</span> <span class="n">EvalSample</span><span class="p">,</span> <span class="n">RAGOutput</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="n">eval_sample</span> <span class="o">=</span> <span class="n">EvalSample</span><span class="p">(</span><span class="n">query</span><span class="o">=</span><span class="s2">&quot;How old is thomas?&quot;</span><span class="p">)</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="n">reference</span> <span class="o">=</span> <span class="n">evaluator</span><span class="o">.</span><span class="n">get_evaluator_reference</span><span class="p">(</span><span class="n">eval_sample</span><span class="p">)</span>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="n">metric</span> <span class="o">=</span> <span class="n">evaluator</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">RAGOutput</span><span class="p">(</span><span class="n">retrieved_context</span><span class="o">=</span><span class="p">[],</span> <span class="n">answer</span><span class="o">=</span><span class="s2">&quot;Thomas is 12.&quot;</span><span class="p">),</span> <span class="n">reference</span><span class="p">)</span>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="n">metric</span><span class="o">.</span><span class="n">score</span>      <span class="c1"># LLM-judged score between min_score and max_score</span>
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="n">metric</span><span class="o">.</span><span class="n">error_msg</span>  <span class="c1"># set if the judge answer could not be parsed</span>
 </span></code></pre></div>
 </li>
 <li>
 <p><strong>N-wise evaluation (pairwise or more):</strong></p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.data_objects</span><span class="w"> </span><span class="kn">import</span> <span class="n">EvalSample</span><span class="p">,</span> <span class="n">RAGOutput</span>
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="n">eval_sample</span> <span class="o">=</span> <span class="n">EvalSample</span><span class="p">(</span><span class="n">query</span><span class="o">=</span><span class="s2">"How old is thomas"</span><span class="p">)</span>
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="n">rag_output_1</span> <span class="o">=</span> <span class="n">RAGOutput</span><span class="p">(</span><span class="s2">"Thomas is 12."</span><span class="p">)</span>
-</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="n">rag_output_2</span> <span class="o">=</span> <span class="n">RAGOutput</span><span class="p">(</span><span class="s2">"Thomas is 13."</span><span class="p">)</span>
-</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>
-</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="n">eval_results</span> <span class="o">=</span> <span class="n">evaluator</span><span class="o">.</span><span class="n">evaluate_n_wise</span><span class="p">([</span><span class="n">rag_output_1</span><span class="p">,</span> <span class="n">rag_output_2</span><span class="p">],</span> <span class="n">eval_sample</span><span class="p">)</span>
-</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="nb">print</span><span class="p">(</span><span class="n">eval_results</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"correctness"</span><span class="p">]</span><span class="o">.</span><span class="n">score</span><span class="p">,</span> <span class="n">eval_results</span><span class="p">[</span><span class="mi">1</span><span class="p">][</span><span class="s2">"correctness"</span><span class="p">]</span><span class="o">.</span><span class="n">score</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rago.data_objects</span><span class="w"> </span><span class="kn">import</span> <span class="n">EvalSample</span><span class="p">,</span> <span class="n">RAGOutput</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="n">eval_sample</span> <span class="o">=</span> <span class="n">EvalSample</span><span class="p">(</span><span class="n">query</span><span class="o">=</span><span class="s2">&quot;How old is thomas&quot;</span><span class="p">)</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="n">rag_output_1</span> <span class="o">=</span> <span class="n">RAGOutput</span><span class="p">(</span><span class="n">retrieved_context</span><span class="o">=</span><span class="p">[],</span> <span class="n">answer</span><span class="o">=</span><span class="s2">&quot;Thomas is 12.&quot;</span><span class="p">)</span>
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="n">rag_output_2</span> <span class="o">=</span> <span class="n">RAGOutput</span><span class="p">(</span><span class="n">retrieved_context</span><span class="o">=</span><span class="p">[],</span> <span class="n">answer</span><span class="o">=</span><span class="s2">&quot;Thomas is 13.&quot;</span><span class="p">)</span>
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>
+</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="n">eval_results</span> <span class="o">=</span> <span class="n">evaluator</span><span class="o">.</span><span class="n">evaluate_n_wise</span><span class="p">([</span><span class="n">rag_output_1</span><span class="p">,</span> <span class="n">rag_output_2</span><span class="p">],</span> <span class="n">evaluator</span><span class="o">.</span><span class="n">get_evaluator_reference</span><span class="p">(</span><span class="n">eval_sample</span><span class="p">))</span>
+</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="nb">print</span><span class="p">(</span><span class="n">eval_results</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">score</span><span class="p">,</span> <span class="n">eval_results</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">score</span><span class="p">)</span>
 </span></code></pre></div>
 </li>
 </ol>
 <p><strong>Key features:</strong>
-- Returns 1 metric: <code>correctness</code> (LLM-judged score)
+- Returns an <code>LLMMetric</code>: <code>score</code> (LLM-judged) and <code>error_msg</code>
 - Dependent evaluator (pairwise evaluation can differ from individual)
 - Configurable LLM backend
 - Useful for nuanced quality assessment</p>
@@ -1524,7 +1580,7 @@ This evaluator only outputs a score without explanation.</p>
 <tr>
 <th>Evaluator</th>
 <th>Type</th>
-<th>Metrics</th>
+<th><code>score</code></th>
 <th>Requires Reference</th>
 <th>Requires Context</th>
 <th>Requires Answer</th>
@@ -1535,7 +1591,7 @@ This evaluator only outputs a score without explanation.</p>
 <tr>
 <td><code>BertScore</code></td>
 <td>Independent</td>
-<td>precision, recall, f1</td>
+<td>precision, recall or f1 (chosen)</td>
 <td>✅</td>
 <td>❌</td>
 <td>✅</td>
@@ -1544,16 +1600,34 @@ This evaluator only outputs a score without explanation.</p>
 <tr>
 <td><code>SimilarityScore</code></td>
 <td>Independent</td>
-<td>similarity</td>
+<td>cosine similarity</td>
 <td>✅</td>
 <td>❌</td>
 <td>✅</td>
 <td>Very Fast</td>
 </tr>
 <tr>
-<td><code>ContextRetrievalEvaluator</code></td>
+<td><code>RetrievalRecallEvaluator</code></td>
 <td>Independent</td>
-<td>relevancy, precision, context_f1</td>
+<td>recall</td>
+<td>❌</td>
+<td>✅</td>
+<td>❌</td>
+<td>Very Fast</td>
+</tr>
+<tr>
+<td><code>RetrievalPrecisionEvaluator</code></td>
+<td>Independent</td>
+<td>precision</td>
+<td>❌</td>
+<td>✅</td>
+<td>❌</td>
+<td>Very Fast</td>
+</tr>
+<tr>
+<td><code>RetrievalF1Evaluator</code></td>
+<td>Independent</td>
+<td>f1 (+ recall, precision)</td>
 <td>❌</td>
 <td>✅</td>
 <td>❌</td>
@@ -1562,7 +1636,16 @@ This evaluator only outputs a score without explanation.</p>
 <tr>
 <td><code>SimpleLLMEvaluator</code></td>
 <td>Dependent</td>
-<td>correctness</td>
+<td>LLM-judged score</td>
+<td>❌</td>
+<td>❌</td>
+<td>✅</td>
+<td>Slow (LLM)</td>
+</tr>
+<tr>
+<td><code>CoTLLMEvaluator</code></td>
+<td>Dependent</td>
+<td>LLM-judged score with reasoning</td>
 <td>❌</td>
 <td>❌</td>
 <td>✅</td>
@@ -1692,10 +1775,10 @@ This evaluator only outputs a score without explanation.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "toc.follow", "toc.integrate", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.code.annotate", "content.tabs.link"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "toc.follow", "toc.integrate", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.code.annotate", "content.tabs.link"], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.79ae519e.min.js"></script>
       
         <script src="../../../javascripts/katex.js"></script>
       

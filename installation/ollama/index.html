@@ -18,14 +18,14 @@
         <link rel="prev" href="../elasticsearch/">
       
       
-        <link rel="next" href="../../usage_guide/dataset/data_loader/">
+        <link rel="next" href="../litellm/">
       
       
         
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.1">
     
     
       
@@ -33,10 +33,10 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.484c7ddc.min.css">
       
         
-        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
       
       
 
@@ -82,6 +82,11 @@
     <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
     <label class="md-overlay" for="__drawer"></label>
     <div data-md-component="skip">
+      
+        
+        <a href="#ollama" class="md-skip">
+          Skip to content
+        </a>
       
     </div>
     <div data-md-component="announce">
@@ -305,6 +310,8 @@
       
         
       
+        
+      
     
     
     
@@ -391,6 +398,26 @@
       <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
       
       
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ollama
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
       
       <a href="./" class="md-nav__link md-nav__link--active">
         
@@ -409,6 +436,97 @@
 
       </a>
       
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-install-rago" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Install RAGO
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-install-and-run-an-ollama-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Install and run an Ollama server
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-point-rago-to-the-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Point RAGO to the server
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#quick-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Quick check
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../litellm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LiteLLM proxy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1149,11 +1267,44 @@
   
 
 
-  <h1>Ollama</h1>
-
-<blockquote>
-<p>Coming soon...</p>
-</blockquote>
+<h1 id="ollama">Ollama<a class="headerlink" href="#ollama" title="Permanent link">&para;</a></h1>
+<p>RAGO calls LLMs (readers, LLM judges, dataset generator) and optionally Ollama embedding models through an
+<a href="https://ollama.com">Ollama</a> server. By default, the calls go <strong>directly</strong> to Ollama; they can also go through a
+<a href="../litellm/">LiteLLM proxy</a>.</p>
+<h2 id="1-install-rago">1. Install RAGO<a class="headerlink" href="#1-install-rago" title="Permanent link">&para;</a></h2>
+<p>RAGO uses <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> to manage its dependencies:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pipx<span class="w"> </span>install<span class="w"> </span>uv<span class="w">          </span><span class="c1"># or: curl -LsSf https://astral.sh/uv/install.sh | sh</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/liebherr-aerospace/rago.git
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="nb">cd</span><span class="w"> </span>rago
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>uv<span class="w"> </span>sync
+</span></code></pre></div>
+<h2 id="2-install-and-run-an-ollama-server">2. Install and run an Ollama server<a class="headerlink" href="#2-install-and-run-an-ollama-server" title="Permanent link">&para;</a></h2>
+<p>Skip this step if you use a shared Ollama server or the <a href="../litellm/">LiteLLM proxy</a>.</p>
+<ul>
+<li>Download and install Ollama: <a href="https://ollama.com/download">https://ollama.com/download</a>
+  (Linux: <code>curl -fsSL https://ollama.com/install.sh | sh</code>).</li>
+<li>Docker alternative: <a href="https://hub.docker.com/r/ollama/ollama">ollama/ollama image</a>.</li>
+<li>Start the server (listens on <code>http://localhost:11434</code> by default):</li>
+</ul>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>ollama<span class="w"> </span>serve
+</span></code></pre></div>
+<ul>
+<li>Pull the models used by your experiments (see the <a href="https://ollama.com/library">model library</a>):</li>
+</ul>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>ollama<span class="w"> </span>pull<span class="w"> </span>qwen3.5:0.8b
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>ollama<span class="w"> </span>pull<span class="w"> </span>ministral-3:3b
+</span></code></pre></div>
+<p>More details: <a href="https://github.com/ollama/ollama/tree/main/docs">Ollama documentation</a>.</p>
+<h2 id="3-point-rago-to-the-server">3. Point RAGO to the server<a class="headerlink" href="#3-point-rago-to-the-server" title="Permanent link">&para;</a></h2>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">TEST_OLLAMA_HOST</span><span class="o">=</span><span class="s2">&quot;http://localhost:11434&quot;</span><span class="w">   </span><span class="c1"># or your shared Ollama endpoint</span>
+</span></code></pre></div>
+<p>The variable is read by the LLM and encoder configs (<code>base_url</code>). Keep <code>LLM_BACKEND</code> unset (or <code>ollama</code>) to call
+Ollama directly.</p>
+<h2 id="quick-check">Quick check<a class="headerlink" href="#quick-check" title="Permanent link">&para;</a></h2>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;from rago.model.constructors.langchain.llm_factory import LangchainLLMFactory as F; \</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="s2">from rago.model.configs.llm_config.langchain import LangchainOllamaConfig as C; \</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="s2">print(F.make(C(model_name=&#39;qwen3.5:0.8b&#39;, max_new_tokens=16)).invoke(&#39;Say hello.&#39;))&quot;</span>
+</span></code></pre></div>
 
 
 
@@ -1208,13 +1359,13 @@
         
         
           
-          <a href="../../usage_guide/dataset/data_loader/" class="md-footer__link md-footer__link--next" aria-label="Next: Data Loader">
+          <a href="../litellm/" class="md-footer__link md-footer__link--next" aria-label="Next: LiteLLM proxy">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Data Loader
+                LiteLLM proxy
               </div>
             </div>
             <div class="md-footer__button md-icon">
@@ -1271,10 +1422,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "toc.follow", "toc.integrate", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.code.annotate", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "toc.follow", "toc.integrate", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.code.annotate", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
       
         <script src="../../javascripts/katex.js"></script>
       
