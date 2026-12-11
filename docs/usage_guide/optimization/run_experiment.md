@@ -1,13 +1,53 @@
 # Run Optimization with Optuna
 
+## ⚡ Quick Test
+
+Before configuring your own optimization, you can check your set-up with the smoke-test script
+[`examples/run_quick_exp.py`](https://github.com/liebherr-aerospace/rago/blob/main/examples/run_quick_exp.py).
+It runs a short Optuna optimization on a tiny CRAG subset (5 train / 5 test samples, 8 trials by default):
+
+```bash
+# Retriever only: no LLM needed (fastest)
+uv run python examples/run_quick_exp.py --mode retriever
+
+# Full RAG (retriever + reader) optimized with BERTScore, LLM called directly on Ollama (TEST_OLLAMA_HOST)
+uv run python examples/run_quick_exp.py --mode rag
+
+# Same through the LiteLLM proxy (LITELLM_PROXY_URL / LITELLM_PROXY_API_KEY)
+uv run python examples/run_quick_exp.py --mode rag --backend litellm
+
+# Pairwise optimization with an LLM judge, more trials
+uv run python examples/run_quick_exp.py --mode rag --optim pairwise --n-trials 20
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `--mode` | `retriever` | `retriever` (retriever only, `RetrievalF1Evaluator`) or `rag` (retriever + reader) |
+| `--optim` | `simple` | `simple` or `pairwise` (LLM judge comparing candidates, `rag` mode only) |
+| `--backend` | `LLM_BACKEND` or `ollama` | `ollama` (direct) or `litellm` (proxy), see [Ollama](../../installation/ollama.md) / [LiteLLM proxy](../../installation/litellm.md) |
+| `--n-trials` | `8` | Number of Optuna trials (half of them random startup trials) |
+| `--train-samples` / `--test-samples` | `5` / `5` | Number of CRAG samples in each split |
+| `--num-distractors` | `5` | Distractor documents added per sample |
+
+Each run writes its results to a new folder `examples/results/<YYYYMMDD-HHMMSS>_<experiment_name>/` (git-ignored),
+so previous runs are never overwritten. The best configuration and the train/test scores are printed at the end.
+Visualize a run with:
+
+```bash
+uv run optuna-dashboard sqlite:///examples/results/<run_folder>/study.db
+```
+
+The script is also a compact example of how to build datasets, config spaces, evaluators and optimization managers:
+copy it as a starting point for your own experiments.
+
 ## 🛠️ Configure Your Optimization
 
 RAGO uses **Optuna** as its optimization framework.
 
 Just a reminder on the configuration:
-> [!CAUTION]
-> - `TEST_OLLAMA_HOST` needs to be an env variable, "https://ollama.myserver.i" for instance
-> - If you use the BM25 retriever you need to specify 2 env variables to use `OPEN SEARCH`. In our case we use elasticsearch, therefore here are our current variables:
+> Warning
+> - LLM calls (readers, LLM judges) go directly to Ollama through the `TEST_OLLAMA_HOST` env variable ("https://ollama.myserver.i" for instance), or through a LiteLLM proxy with `LLM_BACKEND=litellm`: see [Ollama](../../installation/ollama.md) and [LiteLLM proxy](../../installation/litellm.md)
+> - If you use the BM25 retriever you need to specify 2 env variables to use `OPEN SEARCH`. See [Elasticsearch / OpenSearch](../../installation/elasticsearch.md). For instance:
 >   - `OPENSEARCH_URL` is set to "https://node.myserver.i/"
 >   - `OPENSEARCH_INDEX_NAME` is set to "rago_xp" for instance
 
@@ -38,16 +78,15 @@ The manager orchestrates the optimization process:
 
 ```python
 from rago.model.wrapper.rag.base import RAG
-from rago.optimization.manager import SimpleDirectOptunaManager
+from rago.optimization.manager import SingleOptunaManager
 
 # Split dataset into train/test
 datasets = {"train": train_ds, "test": test_ds}
 
-optimizer = SimpleDirectOptunaManager(
+optimizer = SingleOptunaManager(
     params=params,
     datasets=datasets,              # Dictionary with 'train' and 'test' splits
-    optim_evaluator=evaluator,      # Evaluator for optimization
-    optim_metric_name="bert_score_f1",  # Metric to optimize
+    optim_evaluator=evaluator,      # Evaluator whose score is maximized (e.g. BertScore("f1"))
     test_evaluators=[evaluator],    # Evaluators for final test
     model_cls=RAG,                  # Model built from each sampled config: model_cls.make(config, ctx)
     config_space=config_space,      # TunableModelConfigSpace whose configs model_cls accepts
@@ -56,7 +95,7 @@ optimizer = SimpleDirectOptunaManager(
 )
 ```
 
-> `optim_metric_name` must be one of the keys returned by the evaluator, e.g. `bert_score_f1` for `BertScore`, `correctness` for LLM judges, `relevancy` / `precision` / `context_f1` for `ContextRetrievalEvaluator`.
+> Each evaluator returns **one** metric, which is the optimized score: choose the metric when building the evaluator, e.g. `BertScore("f1")` (or `"precision"` / `"recall"`), `SimpleLLMEvaluator` for an LLM judge, `RetrievalF1Evaluator` / `RetrievalPrecisionEvaluator` / `RetrievalRecallEvaluator` for the retriever. See [Evaluators](../evaluation/evaluator.md).
 
 ### Default Sampler and Pruner
 
@@ -96,11 +135,10 @@ custom_pruner = optuna.pruners.MedianPruner(
 # Split dataset into train/test
 datasets = {"train": train_ds, "test": test_ds}
 
-optimizer = SimpleDirectOptunaManager(
+optimizer = SingleOptunaManager(
     params=params,
     datasets=datasets,
     optim_evaluator=evaluator,
-    optim_metric_name="bert_score_f1",
     test_evaluators=[evaluator],
     model_cls=RAG,
     config_space=config_space,
@@ -117,7 +155,7 @@ optimizer = SimpleDirectOptunaManager(
 from rago.dataset import RAGDataset
 from rago.eval import BertScore
 from rago.model.wrapper.rag.base import RAG
-from rago.optimization.manager import OptimParams, SimpleDirectOptunaManager
+from rago.optimization.manager import OptimParams, SingleOptunaManager
 from rago.optimization.search_space.rag_config_space import RAGConfigSpace
 from rago.optimization.search_space.retriever_config_space import RetrieverConfigSpace
 
@@ -130,7 +168,7 @@ params = OptimParams(
 
 # 2. Load dataset and evaluator
 full_ds = RAGDataset.load_dataset("crag").sample(10, 0, 50)
-evaluator = BertScore()
+evaluator = BertScore("f1")
 
 # 3. Split dataset into train/test (e.g., 80/20 split)
 datasets = full_ds.split_dataset([0.8], split_names=["train", "test"], seed=42)
@@ -139,11 +177,10 @@ datasets = full_ds.split_dataset([0.8], split_names=["train", "test"], seed=42)
 config_space = RAGConfigSpace()
 
 # 5. Instantiate the optimizer (TPE sampler + Optuna's MedianPruner by default)
-optimizer = SimpleDirectOptunaManager(
+optimizer = SingleOptunaManager(
     params=params,
     datasets=datasets,
     optim_evaluator=evaluator,
-    optim_metric_name="bert_score_f1",
     test_evaluators=[evaluator],
     model_cls=RAG,
     config_space=config_space,
@@ -156,6 +193,10 @@ optimizer.optimize()
 study = optimizer.manager  # Access the Optuna study
 print(f"Best score: {study.best_value}")
 print(f"Best config: {study.best_params}")
+
+# 8. Evaluate the best configuration on the test set (also saved in best_rag_results.json)
+result = optimizer.test()
+print(result.train_score, result.evals, result.config)
 ```
 
 ### Optimization from a list of Documents
@@ -168,7 +209,7 @@ from typing import cast
 from rago.dataset import QADatasetLoader, RAGDataset
 from rago.eval import SimpleLLMEvaluator
 from rago.model.wrapper.rag.base import RAG
-from rago.optimization.manager import OptimParams, SimpleDirectOptunaManager
+from rago.optimization.manager import OptimParams, SingleOptunaManager
 from rago.optimization.search_space.llm_config_space import OllamaLLMConfigSpace
 from rago.optimization.search_space.param_space import CategoricalParamSpace
 from rago.optimization.search_space.rag_config_space import RAGConfigSpace
@@ -191,12 +232,11 @@ config_space = RAGConfigSpace(
 )
 
 # 4. Instantiate the optimizer from seed data (generates synthetic Q&A pairs)
-optimizer = SimpleDirectOptunaManager.from_seed_data(
+optimizer = SingleOptunaManager.from_seed_data(
     params=params,
     seed_data=corpus,
     splits=(0.8, 0.2),                  # Train/test split
     optim_evaluator=evaluator,
-    optim_metric_name="correctness",
     test_evaluators=[evaluator],
     model_cls=RAG,
     config_space=config_space,
@@ -210,8 +250,7 @@ optimizer.optimize()
 
 > You can also replace the `LangchainReaderConfigSpace` by `LlamaIndexReaderConfigSpace` to run the LlamaIndex reader. In addition to generation via the LLM, the `LlamaIndexReaderConfigSpace` provides more advanced capabilities, such as 'refine', 'compact', and 'summarize' methods, which process chunks and may involve multiple LLM calls.
 
-> [!CAUTION]
-> You can also replace the `SimpleDirectOptunaManager` by `SimplePairWiseOptunaManager` to run the pair-wise optimization.
+> You can also replace the `SingleOptunaManager` by `PairWiseOptunaManager` to run the pair-wise optimization. Its `optim_evaluator` must be able to compare candidates, i.e. an LLM judge such as `SimpleLLMEvaluator` (not `BertScore`).
 
 ### Optimize a single component
 
@@ -219,10 +258,10 @@ The manager builds each sampled config with `model_cls.make(config, ctx)`, so yo
 
 | `config_space` | `model_cls` | Typical evaluator / metric |
 |---|---|---|
-| `RAGConfigSpace` | `RAG` (retriever + reader) | `BertScore` / `bert_score_f1`, LLM judge / `correctness` |
-| `RetrieverConfigSpace` (vector or BM25) | `LangchainRetrieverWrapper` | `ContextRetrievalEvaluator` / `relevancy`, `precision`, `context_f1` |
-| `RetrieverConfigSpace` (`HybridRetriever` only) | `HybridLangchainRetrieverWrapper` | `ContextRetrievalEvaluator` |
-| `QdrantRetrieverConfigSpace` | `QdrantRetrieverWrapper` | `ContextRetrievalEvaluator` |
+| `RAGConfigSpace` | `RAG` (retriever + reader) | `BertScore("f1")`, LLM judge (`SimpleLLMEvaluator`) |
+| `RetrieverConfigSpace` (vector or BM25) | `LangchainRetrieverWrapper` | `RetrievalF1Evaluator`, `RetrievalPrecisionEvaluator`, `RetrievalRecallEvaluator` |
+| `RetrieverConfigSpace` (`HybridRetriever` only) | `HybridLangchainRetrieverWrapper` (`rago.model.wrapper.retriever`) | `RetrievalF1Evaluator` |
+| `QdrantRetrieverConfigSpace` | `QdrantRetrieverWrapper` | `RetrievalF1Evaluator` |
 | `LangchainReaderConfigSpace` | `LangchainWrapperReader` (no retrieved context) | `BertScore`, LLM judge |
 | `LlamaIndexReaderConfigSpace` | `LlamaIndexWrapperReader` (no retrieved context) | `BertScore`, LLM judge |
 
@@ -232,20 +271,19 @@ Retriever-only optimization does not call any LLM, so it is fast:
 
 ```python
 from rago.dataset import RAGDataset
-from rago.eval import ContextRetrievalEvaluator
+from rago.eval import RetrievalF1Evaluator
 from rago.model.wrapper.retriever.langchain_retriever import LangchainRetrieverWrapper
-from rago.optimization.manager import OptimParams, SimpleDirectOptunaManager
+from rago.optimization.manager import OptimParams, SingleOptunaManager
 from rago.optimization.search_space.param_space import CategoricalParamSpace, IntParamSpace
 from rago.optimization.search_space.retriever_config_space import RetrieverConfigSpace
 
 datasets = RAGDataset.load_dataset("crag").sample(10, 0, 50).split_dataset([0.8], split_names=["train", "test"], seed=42)
-evaluator = ContextRetrievalEvaluator()  # returns relevancy, precision and context_f1
+evaluator = RetrievalF1Evaluator()  # recall alone (RetrievalRecallEvaluator) pushes towards a large top_k
 
-optimizer = SimpleDirectOptunaManager(
+optimizer = SingleOptunaManager(
     params=OptimParams(experiment_name="retriever_only", n_iter=50),
     datasets=datasets,
     optim_evaluator=evaluator,
-    optim_metric_name="context_f1",  # "relevancy" alone pushes towards a large top_k
     test_evaluators=[evaluator],
     model_cls=LangchainRetrieverWrapper,
     config_space=RetrieverConfigSpace(
@@ -256,7 +294,7 @@ optimizer = SimpleDirectOptunaManager(
 )
 optimizer.optimize()
 result = optimizer.test()
-print(result.mean_evals, result.config)
+print(result.train_score, result.evals, result.config)
 ```
 
 > Changing the categorical choices or the optimized metric of an existing study is not supported by Optuna: use a new `experiment_name`.
@@ -276,7 +314,7 @@ A log file exists in each experiment directory that is created and contains all 
 During the optimization process, in order to visualize the optimization details and identify hyperparameter importance, `Optuna` also offers an interactive dashboard to visualize the results. Here is how to use it (in directory experiments/my_experiment/ if exist):
 
 ```bash
-optuna-dashboard sqlite:///experiments/my_experiment/study.db
+uv run optuna-dashboard sqlite:///experiments/my_experiment/study.db
 ```
 
 ---
