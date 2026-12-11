@@ -36,6 +36,9 @@ dependencies = [
     "fastembed>=0.4.0",
     "sentence-transformers>=3.0.0",
     "pylate>=1.5.0",
+    "langchain-litellm>=0.12.0",
+    "llama-index-llms-litellm>=0.8.0",
+    "python-dotenv>=1.2.4",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -76,6 +79,7 @@ max-args = 10
 
 [tool.ruff.lint.per-file-ignores]
 "test_*" = ["D103", "S101"]
+"examples/*" = ["INP001"]
 
 [tool.mypy]
 plugins = ["pydantic.mypy"]

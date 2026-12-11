@@ -205,9 +205,9 @@ output.retrieved_context  # list[RetrievedContext]
 TunableModelConfigSpace → Manager → Optuna Study
 
 RAGConfigSpace / RetrieverConfigSpace / QdrantRetrieverConfigSpace / ReaderConfigSpace
-        → SimpleDirectOptunaManager / SimplePairWiseOptunaManager → optuna.Study
+        → SingleOptunaManager / PairWiseOptunaManager → optuna.Study
                   ↓
-              Evaluator → dict[str, Metric]  (optim_metric_name selects the optimized one)
+              Evaluator → Metric  (its score is the optimized value)
 ```
 
 **Flow:**
@@ -274,7 +274,7 @@ RAGConfigSpace / RetrieverConfigSpace / QdrantRetrieverConfigSpace / ReaderConfi
                                  │
                                  ▼
                         ┌──────────────────┐
-                        │ dict[str, Metric]│  Score of optim_metric_name
+                        │      Metric      │  Score of the optim evaluator
                         │   (score: 0.85)  │  (quality metric)
                         └────────┬─────────┘
                                  │
@@ -294,6 +294,8 @@ RAGConfigSpace / RetrieverConfigSpace / QdrantRetrieverConfigSpace / ReaderConfi
                                                     │  (optimal RAG)   │
                                                     └──────────────────┘
 ```
+
+👉 To run this loop in practice (quick test, manager setup, complete examples), see [Run Optimization with Optuna](../usage_guide/optimization/run_experiment.md).
 
 ---
 
@@ -369,27 +371,23 @@ Parameters: CategoricalParamSpace, IntParamSpace, FloatParamSpace
 **Location**: `rago/optimization/manager/`
 
 ```python
-class BaseOptunaManager[EvaluatorType: BaseEvaluator[RAGOutput], ConfigT: TunableModelConfig](ABC):
+class BaseOptunaManager[ModelInputT, ModelOutputT, EvaluatorReferenceT, ConfigT](ABC):
     def __init__(
         self, *,
         params: Optional[OptimParams] = None,
         datasets: dict[str, RAGDataset],             # {"train": ..., "test": ...}
-        optim_evaluator: EvaluatorType,
-        optim_metric_name: str,                      # key of the evaluator result to optimize
-        test_evaluators: list[BaseEvaluator],
-        model_cls: type[TunableModel[ConfigT]],      # RAG, LangchainRetrieverWrapper, QdrantRetrieverWrapper...
+        optim_evaluator: BaseEvaluator[ModelOutputT, EvaluatorReferenceT],  # its Metric.score is optimized
+        test_evaluators: list[BaseEvaluator[ModelOutputT, EvaluatorReferenceT]],
+        model_cls: type[TunableModel[ModelInputT, ModelOutputT, ConfigT]],  # RAG, LangchainRetrieverWrapper...
         config_space: TunableModelConfigSpace[ConfigT],
         prompt_config: Optional[PromptConfig] = None,
         sampler: Optional[optuna.samplers.BaseSampler] = None,
         pruner: Optional[optuna.pruners.BasePruner] = None,
     ) -> None: ...
 
-    def sample_model(self, trial, dataset) -> TunableModel[ConfigT]:
+    def sample_model(self, trial, dataset) -> TunableModel:
         config = self.config_space.sample(trial)
-        inputs_chunks = [doc.text for doc in dataset.corpus.values()]
-        return self.model_cls.make(
-            config, BuildContext(prompt_config=self.prompt_config, inputs_chunks=inputs_chunks)
-        )
+        return self.make_model(config, dataset)  # model_cls.make(config, BuildContext(...))
 
     @abstractmethod
     def optimize(self) -> None: ...
@@ -400,17 +398,18 @@ class BaseOptunaManager[EvaluatorType: BaseEvaluator[RAGOutput], ConfigT: Tunabl
     def test(self) -> ModelCandidateEval: ...  # evaluates the best trial on datasets["test"]
 
 # Direct optimization
-class SimpleDirectOptunaManager[ConfigT: TunableModelConfig](BaseOptunaManager[BaseEvaluator, ConfigT]):
+class SingleOptunaManager[ModelInputT, ModelOutputT, EvaluatorReferenceT, ConfigT](
+    BaseOptunaManager[ModelInputT, ModelOutputT, EvaluatorReferenceT, ConfigT]):
     def eval_trial(self, trial, dataset) -> float:
         model = self.sample_model(trial, dataset)
-        for n, sample in enumerate(dataset.samples):
-            output = model.get_output(sample.query)
-            evaluation = self.optim_evaluator.evaluate(output, sample)  # dict[str, Metric]
-            ...  # running mean of evaluation[self.optim_metric_name].score, report + prune
+        for step, (idx, sample) in enumerate(self.get_samples_and_ids(trial, dataset.samples)):
+            metric = self.single_eval(self.optim_evaluator, sample, model)
+            # = optim_evaluator.evaluate(model.get_output(...), optim_evaluator.get_evaluator_reference(sample))
+            ...  # running mean of metric.score, report + prune
         return mean_score
 ```
 
-`SimplePairWiseOptunaManager` compares candidates pairwise with an LLM judge (`BaseLLMEvaluator`).
+`PairWiseOptunaManager` compares candidates with a dependent evaluator, i.e. an LLM judge (`BaseLLMEvaluator`): each candidate is judged against a reference candidate (`num_initial_models` initial models, default 2).
 
 **Purpose**: Orchestrate optimization loop
 
@@ -453,23 +452,24 @@ The space can be used alone (retriever-only optimization, `model_cls=MyRetriever
 ### Adding a New Evaluator
 
 ```python
-# 1. Inherit from BaseIndependentEvaluator (one score per sample)
-from rago.data_objects import EvalSample, Metric, RAGOutput
-from rago.eval import BaseIndependentEvaluator
+# 1. Inherit from BaseIndependentEvaluator (one Metric per sample)
+from rago.data_objects import Metric, RAGOutput
+from rago.eval import BaseIndependentEvaluator, EvaluatorReference
+from rago.eval.base import register_evaluator
 
+@register_evaluator("my_evaluator")  # optional: makes BaseEvaluator.load("my_evaluator") work
 class MyEvaluator(BaseIndependentEvaluator[RAGOutput]):
-    def evaluate(self, candidate_output: RAGOutput, eval_sample: EvalSample) -> dict[str, Metric]:
-        score = compute_score(candidate_output.answer, eval_sample.reference_answer)
-        return {"my_metric": Metric(score=score)}
+    def evaluate(self, candidate_output: RAGOutput, reference: EvaluatorReference) -> Metric:
+        score = compute_score(candidate_output.answer, reference.eval_sample.reference_answer)
+        return Metric(score=score)  # this score is the optimized value
 
 # 2. Use in optimization
 datasets = {"train": train_ds, "test": test_ds}
 
-optimizer = SimpleDirectOptunaManager(
+optimizer = SingleOptunaManager(
     params=OptimParams(...),
     datasets=datasets,
     optim_evaluator=MyEvaluator(),
-    optim_metric_name="my_metric",  # ← key returned by evaluate()
     test_evaluators=[MyEvaluator()],
     model_cls=RAG,
     config_space=RAGConfigSpace(),

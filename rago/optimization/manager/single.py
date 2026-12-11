@@ -6,7 +6,6 @@ import gc
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-
     import optuna
 
     from rago.dataset import RAGDataset
@@ -20,8 +19,10 @@ from .base import BaseOptunaManager
 
 class SingleOptunaManager[
     ModelInputT: ModelInput,
-    ModelOutputT: ModelOutput, EvaluatorReferenceT: EvaluatorReference, ConfigT: TunableModelConfig](
-    BaseOptunaManager[ModelInputT, ModelOutputT, EvaluatorReferenceT, ConfigT]):
+    ModelOutputT: ModelOutput,
+    EvaluatorReferenceT: EvaluatorReference,
+    ConfigT: TunableModelConfig,
+](BaseOptunaManager[ModelInputT, ModelOutputT, EvaluatorReferenceT, ConfigT]):
     """A simple direct optimization manager calling Optuna to optimize parameters.
 
     The Optimization manager is instantiated with Optuna Study.
@@ -40,7 +41,10 @@ class SingleOptunaManager[
         self.logger.info("[RESULT] Best trial %s", self.manager.best_trial)
 
     def get_evaluator_reference[ReferenceT: EvaluatorReference](
-            self, evaluator: BaseEvaluator[ModelOutputT, ReferenceT], eval_sample: EvalSample) -> ReferenceT:
+        self,
+        evaluator: BaseEvaluator[ModelOutputT, ReferenceT],
+        eval_sample: EvalSample,
+    ) -> ReferenceT:
         """Get the evaluator reference from eval sample and manager internal state.
 
         :param eval_sample: The eval_sample to use as reference.
@@ -70,7 +74,7 @@ class SingleOptunaManager[
                 self.manager.best_trial.number,
             )
             self.logger.info("[PROCESS] Best value: %s", self.manager.best_trial.values)
-        mean_score = 0
+        mean_score = 0.0
         metrics: list[Metric] = []
         for step, (idx, test_sample) in enumerate(self.get_samples_and_ids(trial, dataset.samples)):
             self.logger.debug("[PROCESS] Iteration: %s", step)
