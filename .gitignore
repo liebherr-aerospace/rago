@@ -1,4 +1,5 @@
 experiments/
+examples/results/
 *.lock
 playground.py
 test.ipynb
