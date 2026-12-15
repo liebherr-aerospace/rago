@@ -9,8 +9,6 @@ from rago.data_objects import Candidate, EvalSample
 from rago.prompts import PromptConfig
 
 if TYPE_CHECKING:
-
-
     import optuna
 
     from rago.data_objects import ModelInput, ModelOutput
@@ -34,7 +32,8 @@ from rago.prompts import DEFAULT_REFERENCE_EVAL_PROMPT
 
 
 class PairWiseOptunaManager[ModelInputT: ModelInput, ModelOutputT: ModelOutput, ConfigT: TunableModelConfig](
-    BaseOptunaManager[ModelInputT, ModelOutputT, DependentEvaluatorReference[ModelOutputT], ConfigT]):
+    BaseOptunaManager[ModelInputT, ModelOutputT, DependentEvaluatorReference[ModelOutputT], ConfigT],
+):
     """A simple direct optimization manager calling Optuna to optimize Reader parameters.
 
     The Optimization manager is instantiated with Optuna Study.
@@ -131,13 +130,13 @@ class PairWiseOptunaManager[ModelInputT: ModelInput, ModelOutputT: ModelOutput, 
                     outputs,
                     self.get_evaluator_reference(self.optim_evaluator, test_sample),
                 )
-                for idx_trial, (o, e) in   enumerate(zip(outputs, evaluations,strict = True)):
+                for idx_trial, (o, e) in enumerate(zip(outputs, evaluations, strict=True)):
                     candidates[idx_trial][n] = Candidate(o, e)
         mean_scores: list[float] = [
-            sum([c.metric.score for c in trial_candidates.values()])/len(trial_candidates)
+            sum([c.metric.score for c in trial_candidates.values()]) / len(trial_candidates)
             for trial_candidates in candidates
-            ]
-        for trial, s in zip(trials, mean_scores, strict = True):
+        ]
+        for trial, s in zip(trials, mean_scores, strict=True):
             self.manager.tell(trial, float(s))
         idx_best = max(enumerate(mean_scores), key=lambda x: x[1])[0]
         self.update_eval_sample_reference(
@@ -146,14 +145,15 @@ class PairWiseOptunaManager[ModelInputT: ModelInput, ModelOutputT: ModelOutput, 
         )
 
     def instantiate_initial_models(
-            self) -> tuple[list[TunableModel[ModelInputT, ModelOutputT, ConfigT]], list[optuna.Trial]]:
+        self,
+    ) -> tuple[list[TunableModel[ModelInputT, ModelOutputT, ConfigT]], list[optuna.Trial]]:
         """Instantiate models for the initial pairwise comparison.
 
         :return: The model candidates and the trials.
         :rtype: tuple[list[TunableModel[ConfigT]], list[optuna.Trial]]
         """
         trials: list[optuna.Trial] = []
-        models: list[TunableModel[ModelInputT, ModelOutputT,ConfigT]] = []
+        models: list[TunableModel[ModelInputT, ModelOutputT, ConfigT]] = []
         for _ in range(self.num_initial_trials):
             trials.append(self.manager.ask())
             config = self.config_space.sample(trials[-1])
@@ -184,12 +184,12 @@ class PairWiseOptunaManager[ModelInputT: ModelInput, ModelOutputT: ModelOutput, 
 
                 self.best_candidate.append(candidates[idx])
 
-    def get_evaluator_reference[ReferenceT:EvaluatorReference](
-            self,
-            evaluator: BaseEvaluator[ModelOutputT, ReferenceT],
-            eval_sample: EvalSample,
-            ref_candidate: Optional[Candidate[ModelOutputT]] = None,
-            ) -> ReferenceT:
+    def get_evaluator_reference[ReferenceT: EvaluatorReference](
+        self,
+        evaluator: BaseEvaluator[ModelOutputT, ReferenceT],
+        eval_sample: EvalSample,
+        ref_candidate: Optional[Candidate[ModelOutputT]] = None,
+    ) -> ReferenceT:
         """Get the evaluator reference from eval sample and manager internal state.
 
         :param eval_sample: The eval_sample to use as reference.
@@ -200,7 +200,8 @@ class PairWiseOptunaManager[ModelInputT: ModelInput, ModelOutputT: ModelOutput, 
         if ref_candidate is None:
             return evaluator.get_evaluator_reference(eval_sample)
         if isinstance(evaluator, BaseDependentEvaluator):
-            return cast("ReferenceT", evaluator.get_evaluator_reference(eval_sample, ref_candidate))
+            dependent_evaluator = cast("BaseDependentEvaluator[ModelOutputT]", evaluator)
+            return cast("ReferenceT", dependent_evaluator.get_evaluator_reference(eval_sample, ref_candidate))
         return evaluator.get_evaluator_reference(eval_sample)
 
     def get_sample_output_and_eval(
@@ -228,7 +229,6 @@ class PairWiseOptunaManager[ModelInputT: ModelInput, ModelOutputT: ModelOutput, 
         self.logger.debug("[PROCESS] Evaluation Results: %s", evaluation)
         return Candidate(candidate_output, evaluation)
 
-
     def eval_trial(
         self,
         trial: optuna.trial.BaseTrial,
@@ -254,7 +254,11 @@ class PairWiseOptunaManager[ModelInputT: ModelInput, ModelOutputT: ModelOutput, 
         for step, (idx, test_sample) in enumerate(self.get_samples_and_ids(trial, dataset.samples)):
             self.logger.debug("[PROCESS] Iteration %s", step)
             sample_candidate = self.get_sample_output_and_eval(
-                self.optim_evaluator, test_sample, self.best_candidate[idx], model)
+                self.optim_evaluator,
+                test_sample,
+                self.best_candidate[idx],
+                model,
+            )
             self.logger.info(
                 "[PROCESS] Trial %s | Sample %s | Query: %s  | Scores: %s",
                 trial.number,
@@ -262,7 +266,7 @@ class PairWiseOptunaManager[ModelInputT: ModelInput, ModelOutputT: ModelOutput, 
                 test_sample.query,
                 sample_candidate.metric.score,
             )
-            candidates_by_position[idx] = (sample_candidate)
+            candidates_by_position[idx] = sample_candidate
             mean_score = self.optim_evaluator.update_avg_score(mean_score, sample_candidate.metric.score, step)
             self.report(trial, sample_candidate.metric.score, idx, mean_score)
             self.logger.debug("[PROCESS] Mean score for current iteration: %s", mean_score)
