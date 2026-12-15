@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -33,10 +33,10 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1261,8 +1261,8 @@
 
 ```bash
 docker run -d --name opensearch -p 9200:9200 \
-  -e &quot;discovery.type=single-node&quot; \
-  -e &quot;DISABLE_SECURITY_PLUGIN=true&quot; -e &quot;DISABLE_INSTALL_DEMO_CONFIG=true&quot; \
+  -e "discovery.type=single-node" \
+  -e "DISABLE_SECURITY_PLUGIN=true" -e "DISABLE_INSTALL_DEMO_CONFIG=true" \
   opensearchproject/opensearch:latest
 ```
 </code></pre></div>
@@ -1272,7 +1272,7 @@ and [Docker installation](https://www.elastic.co/docs/deploy-manage/deploy/self-
 
 ```bash
 docker run -d --name elasticsearch -p 9200:9200 \
-  -e &quot;discovery.type=single-node&quot; -e &quot;xpack.security.enabled=false&quot; \
+  -e "discovery.type=single-node" -e "xpack.security.enabled=false" \
   docker.elastic.co/elasticsearch/elasticsearch:&lt;version&gt;
 ```
 </code></pre></div>
@@ -1283,8 +1283,8 @@ docker run -d --name elasticsearch -p 9200:9200 \
 <p>Warning: Disabling security is for local development only. For a shared server, follow the security sections of the  official guides above.</p>
 </blockquote>
 <h2 id="2-configure-rago">2. Configure RAGO<a class="headerlink" href="#2-configure-rago" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OPENSEARCH_URL</span><span class="o">=</span><span class="s2">&quot;http://localhost:9200&quot;</span><span class="w">      </span><span class="c1"># or your server URL</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OPENSEARCH_INDEX_NAME</span><span class="o">=</span><span class="s2">&quot;rago_xp&quot;</span><span class="w">             </span><span class="c1"># index created by RAGO if it does not exist</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OPENSEARCH_URL</span><span class="o">=</span><span class="s2">"http://localhost:9200"</span><span class="w">      </span><span class="c1"># or your server URL</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OPENSEARCH_INDEX_NAME</span><span class="o">=</span><span class="s2">"rago_xp"</span><span class="w">             </span><span class="c1"># index created by RAGO if it does not exist</span>
 </span></code></pre></div>
 <p>The index is created with a custom BM25 similarity whose <code>k1</code> and <code>b</code> parameters come from the retriever config
 (see <a href="../../usage_guide/rag/retriever/">Retriever Methods</a> and the official
@@ -1406,10 +1406,10 @@ docker run -d --name elasticsearch -p 9200:9200 \
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "toc.follow", "toc.integrate", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.code.annotate", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "toc.follow", "toc.integrate", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.code.annotate", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../javascripts/katex.js"></script>
       
